@@ -164,20 +164,6 @@ class FloorplanDialog(QDialog):
         scale_row.addWidget(self.calib_btn)
         scale_row.addWidget(self.fit_btn)
         form.addLayout(scale_row)
-        self.print_row = QWidget()
-        ps = QHBoxLayout(self.print_row)
-        ps.setContentsMargins(0, 0, 0, 0)
-        ps.addWidget(QLabel('PDF impresso na escala 1:'))
-        self.ratio = QSpinBox()
-        self.ratio.setRange(1, 10000)
-        self.ratio.setValue(100)
-        apply_ratio = QPushButton('Aplicar')
-        apply_ratio.clicked.connect(self._apply_ratio)
-        ps.addWidget(self.ratio)
-        ps.addWidget(apply_ratio)
-        ps.addStretch(1)
-        form.addWidget(self.print_row)
-
         opts = QHBoxLayout()
         self.lineart = QCheckBox('Branco transparente')
         self.lineart.setChecked(True)
@@ -301,7 +287,6 @@ class FloorplanDialog(QDialog):
     def _after_load(self):
         cad = self.plan is not None
         self.page_row.setVisible(self.kind == 'pdf' and len(self.pages) > 1)
-        self.print_row.setVisible(self.kind == 'pdf')
         self.layers.setVisible(cad)
         self.wall_box.setVisible(cad)
         self.lineart.setVisible(not cad)
@@ -331,7 +316,7 @@ class FloorplanDialog(QDialog):
             self.status.setText(f'Unidade do desenho: {self.plan.units_name}. Confira a largura; se estiver errada, use “Calibrar por uma medida”.')
         else:
             self._fit()
-            self.status.setText('Use “Calibrar por uma medida” ou a escala impressa do PDF para acertar o tamanho real.')
+            self.status.setText('Use “Calibrar por uma medida” para acertar o tamanho real.')
         self.ok.setEnabled(True)
 
     def _page_changed(self, n):
@@ -433,14 +418,6 @@ class FloorplanDialog(QDialog):
         self.px_.blockSignals(False)
         self.py_.blockSignals(False)
         self._sync()
-
-    def _apply_ratio(self):
-        if self.kind != 'pdf' or not self.pages:
-            return
-        pw, ph = self.pages[self.page.value() - 1]
-        if (self.rot.currentData() or 0) in (90, 270):
-            pw = ph
-        self.width.setValue(min(1000, geometry.width_from_scale(pw, self.ratio.value())))
 
     # ---------- calibrar ----------
     def _set_mode(self, text):

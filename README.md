@@ -107,7 +107,7 @@ A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report
 
 Põe o desenho de um prédio de fundo da planta, na escala real, para posicionar os APs sobre as paredes de verdade.
 
-- **PDF e imagem (PNG, JPG, BMP):** entram como fundo. Acerte o tamanho pela escala impressa (1:100, 1:50…) ou clicando em dois pontos de medida conhecida.
+- **PDF e imagem (PNG, JPG, BMP):** entram como fundo. O tamanho se acerta só por calibração manual: clique em dois pontos de distância conhecida e informe os metros.
 - **DXF:** além do fundo, as paredes podem ser criadas sozinhas a partir das camadas marcadas (o traço duplo de cada parede vira uma só; portas em arco são ignoradas).
 - **DWG:** precisa de um conversor externo, o LibreDWG (`dwg2dxf`) ou o ODA File Converter, instalado no sistema. Sem ele, o programa explica como instalar ou pede para exportar como DXF/PDF. A variável `LAB_DWG_CONVERTER` aponta para um conversor em outro lugar.
 - A área da planta é de 60 × 36 m; o que passar disso fica de fora (dá para mudar a posição). O fundo é salvo junto com a planta; Arquivo ▸ Remover planta de fundo o tira.

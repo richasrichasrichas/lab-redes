@@ -2,18 +2,12 @@
 import math
 
 PLANT_W, PLANT_H = 60.0, 36.0
-PAPER_M = 0.0254 / 72      # metros de papel por ponto de PDF
 
 
 def fit(w, h, margin=0.0):
     """Maior tamanho (m) com a proporção de w×h que cabe na planta."""
     s = min((PLANT_W - 2 * margin) / w, (PLANT_H - 2 * margin) / h)
     return w * s, h * s
-
-
-def width_from_scale(page_w_pt, ratio):
-    """PDF impresso em escala 1:ratio: largura real do desenho em metros."""
-    return page_w_pt * PAPER_M * ratio
 
 
 def width_from_known_distance(cur_w, cur_dist, real_dist):

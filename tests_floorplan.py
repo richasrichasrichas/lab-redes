@@ -61,7 +61,6 @@ t = time.time(); lab.grid_for(ap); assert time.time() - t < .25, 'o mapa de calo
 
 # ---------------------------------------------------------------- geometria
 assert geometry.fit(100, 100) == (36.0, 36.0) and geometry.fit(120, 36) == (60.0, 18.0)
-assert abs(geometry.width_from_scale(1191, 100) - 42.01) < .02                  # A3 paisagem em 1:100
 assert geometry.width_from_known_distance(10, 4, 8) == 20
 for a, b in ((0, 5), (5, 0), (-1, 2)):
     try:
@@ -209,7 +208,6 @@ w.remove_underlay(); assert lab.M['under'] is None and not w.under_chk.isVisible
 d = FloorplanDialog(w, existing_walls=0)
 assert d.load_path(pdf_path) and d.kind == 'pdf' and d.plan is None and not d.layers.isVisibleTo(d)
 assert abs(d.px_.value() - (60 - d.width.value()) / 2) < .01                                  # PDF entra ajustado e centralizado
-d.ratio.setValue(100); d._apply_ratio(); assert abs(d.width.value() - 42.0) < .1               # escala impressa 1:100
 d.width.setValue(20); d._set_mode('x')                                                          # calibrar: 2 pontos a 10 m, na verdade 5 m
 QInputDialog.getDouble = staticmethod(lambda *a, **k: (5.0, True))
 d._calib_click(10, 10); d._calib_click(20, 10)
