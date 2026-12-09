@@ -36,6 +36,9 @@ jobs:
       - run: python tests_blueteam.py
         env:
           QT_QPA_PLATFORM: offscreen
+      - run: python tests_materials.py
+        env:
+          QT_QPA_PLATFORM: offscreen
       - run: python tests_floorplan.py
         env:
           QT_QPA_PLATFORM: offscreen
