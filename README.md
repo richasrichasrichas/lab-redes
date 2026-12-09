@@ -103,6 +103,24 @@ no Windows usa `netsh`, PowerShell e `ping`/`tracert` (saídas em inglês e port
 
 A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report_html.py` e `ui/net_worker.py`.
 
+## Níveis e obstáculos 3D (barra “Nível” acima da planta)
+
+O eixo vertical entra na simulação:
+
+- **Níveis (pavimentos):** `+ Nível` acrescenta um andar; os botões trocam o nível em exibição, e “Níveis…” edita nome, cota (altura do piso),
+  pé-direito e o **tipo da laje** (um tipo da biblioteca de materiais). Aparelhos, paredes, obstáculos e a planta importada de fundo
+  pertencem a um nível; só se mexe no que está no nível em exibição, e o resto aparece esmaecido para alinhar.
+- **Altura dos aparelhos:** cada aparelho tem a sua (painel Propriedades, padrão 1,0 m). O mapa de calor é o plano do nível em
+  exibição a 1 m do piso, e já inclui APs de outros níveis atravessando as lajes.
+- **Obstáculos 3D** (barra de ferramentas, “Obstáculos 3D”): **forro** (arraste uma área), **duto de ar**, **tubulação** e **viga**
+  (arraste um traçado). Cada um tem base, topo, largura e perda por travessia em 2,4 e 5 GHz, editáveis. Só atrapalha o sinal que
+  passa por ele na altura certa: um AP acima do forro atravessa o forro para atingir quem está embaixo; um duto alto não bloqueia
+  o que passa por baixo.
+- **Corte lateral:** vista de lado de toda a planta (níveis, lajes, paredes, obstáculos e aparelhos por altura). Clique num nível para exibi-lo.
+- **Como o sinal é calculado:** distância em 3D + paredes dos dois níveis (em projeção) + lajes entre os níveis + obstáculos que o
+  segmento 3D atravessa. As paredes de níveis intermediários não entram quando o enlace pula mais de um andar.
+- Código em `labredes/levels.py` (sem Qt), `ui/level_bar.py` e `ui/section_view.py`.
+
 ## Materiais e tipos de parede (Ferramentas ▸ Materiais e tipos de parede…, Ctrl+Shift+M)
 
 Editor no estilo do Revit e de outros programas BIM:
@@ -202,6 +220,7 @@ desenho). O fundo mora em `lab.M['under']`.
     python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
     python tests_themes.py     # temas: perfis, importar/exportar, troca em tempo real
     python tests_blueteam.py   # Blue Team: ataques, falsos positivos, falhas de configuração, pontuação e vazamentos
+    python tests_levels.py     # níveis, lajes, obstáculos 3D, mapa de calor, corte lateral e diálogo
     python tests_materials.py  # biblioteca de materiais: camadas, perdas, persistência, editor e paleta
     python tests_floorplan.py  # plantas: DXF, DWG (conversor), PDF, imagem, escala, paredes e mapa de calor
 
