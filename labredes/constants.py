@@ -23,6 +23,23 @@ MATS = {
     'concrete': dict(name='Concreto', l24=15, l5=23, col='#6d6d6d', w=8),
     'metal': dict(name='Metal', l24=30, l5=35, col='#2d3a4a', w=6),
 }
+# Enchimento do miolo da parede (acréscimo de perda em dB sobre o material). Valores aproximados: lã e placas quase não
+# atenuam o Wi‑Fi (o ganho é acústico/térmico); só o enchimento com folha de alumínio reflete de verdade.
+FILLS = {
+    'none': dict(name='Sem enchimento (oca)', l24=0, l5=0, col=None),
+    'fiberglass': dict(name='Fibra de vidro', l24=0.5, l5=1, col='#f2d96b'),
+    'rockwool': dict(name='Lã de rocha', l24=1, l5=1.5, col='#b9a58a'),
+    'acoustic': dict(name='Placa acústica', l24=1, l5=2, col='#8fb996'),
+    'foam': dict(name='Espuma / EPS', l24=0.5, l5=0.5, col='#e8edf2'),
+    'foil': dict(name='Manta com alumínio', l24=8, l5=10, col='#c9d1d9'),
+}
+
+
+def wall_db(w, key):
+    """Perda (dB) de uma parede: material mais enchimento. `key` é 'l24' ou 'l5'."""
+    return MATS[w['mat']][key] + FILLS.get(w.get('fill') or 'none', FILLS['none'])[key]
+
+
 KINDS = {
     'laptop': dict(label='Notebook', role='client', txp=15),
     'phone': dict(label='Celular', role='client', txp=12),

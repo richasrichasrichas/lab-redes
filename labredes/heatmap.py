@@ -71,7 +71,7 @@ class HeatmapMixin:
         sp = dict(band='2.4', fc=2450) if d.kind == 'microwave' else self.spec(d)
         g = [-INF] * (GX * GY)
         if sp:
-            walls = [(w['x1'], w['y1'], w['x2'], w['y2'], MATS[w['mat']]['l5' if sp['band'] == '5' else 'l24']) for w in self.M['walls']]
+            walls = [(w['x1'], w['y1'], w['x2'], w['y2'], wall_db(w, 'l5' if sp['band'] == '5' else 'l24')) for w in self.M['walls']]
             base = 20 * math.log10(sp['fc']) - 27.55
             k10 = 10 * self.M['env']['n']
             tx_, ty_, txp = d.x, d.y, d.txp
@@ -167,5 +167,5 @@ class HeatmapMixin:
         walls = []
         self.wall_loss(best.x, best.y, x, y, sb['band'], walls)
         key = 'l5' if sb['band'] == '5' else 'l24'
-        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(I), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(MATS[w['mat']][key] for w in walls))
+        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(I), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(wall_db(w, key) for w in walls))
 

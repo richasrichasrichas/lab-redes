@@ -59,6 +59,23 @@ for _ in range(300):
 ap = lab.add_dev('ap', 30, 18); lab.rebuild(); lab.GRIDS.clear()
 t = time.time(); lab.grid_for(ap); assert time.time() - t < .25, 'o mapa de calor com 300 paredes ficou lento'
 
+# ---------------------------------------------------------------- enchimento das paredes
+from labredes.constants import FILLS, wall_db
+lab = Lab(); lab.load(lambda L: None)
+ap = lab.add_dev('ap', 10, 10); lab.rebuild()
+w = lab.add_wall(15, 0, 15, 30, 'drywall'); assert 'fill' not in w and wall_db(w, 'l24') == MATS['drywall']['l24']
+base = lab.wall_loss(10, 10, 20, 10, '2.4'); g0 = lab.grid_for(ap)[10 * GX + 50]
+for k, f in FILLS.items():
+    if k == 'none': continue
+    w['fill'] = k; lab.GRIDS.clear()
+    assert abs(lab.wall_loss(10, 10, 20, 10, '2.4') - (base + f['l24'])) < 1e-9, k
+    assert abs(lab.wall_loss(10, 10, 20, 10, '5') - (MATS['drywall']['l5'] + f['l5'])) < 1e-9, k
+    assert abs((g0 - lab.grid_for(ap)[10 * GX + 50]) - f['l24']) < 1e-9, k       # o mapa de calor também enxerga o enchimento
+assert FILLS['foil']['l24'] > 5 > FILLS['rockwool']['l24']                          # só a folha de alumínio pesa de verdade
+w['fill'] = 'rockwool'; lab2 = Lab(); lab2.load(None, json.loads(json.dumps(lab.to_json())))
+assert lab2.M['walls'][0]['fill'] == 'rockwool'                                     # persiste no JSON
+assert 'fill' not in lab.add_wall(1, 1, 2, 2, 'wood', 'none') and lab.add_wall(1, 1, 2, 2, 'wood', 'foam')['fill'] == 'foam'
+
 # ---------------------------------------------------------------- geometria
 assert geometry.fit(100, 100) == (36.0, 36.0) and geometry.fit(120, 36) == (60.0, 18.0)
 assert geometry.width_from_known_distance(10, 4, 8) == 20

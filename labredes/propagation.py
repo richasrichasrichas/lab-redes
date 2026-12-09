@@ -53,7 +53,7 @@ class PropagationMixin:
         key = 'l5' if band == '5' else 'l24'
         for w in self.M['walls']:
             if seg_x(ax, ay, bx, by, w['x1'], w['y1'], w['x2'], w['y2']):
-                L += MATS[w['mat']][key]
+                L += wall_db(w, key)
                 if lst is not None:
                     lst.append(w)
         return L

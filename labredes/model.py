@@ -121,8 +121,10 @@ class PlantMixin:
         self._dm[d.id] = d
         return d
 
-    def add_wall(self, x1, y1, x2, y2, mat):
+    def add_wall(self, x1, y1, x2, y2, mat, fill=None):
         w = dict(id=self.M['seq'], x1=x1, y1=y1, x2=x2, y2=y2, mat=mat)
+        if fill and fill != 'none':
+            w['fill'] = fill
         self.M['seq'] += 1
         self.M['walls'].append(w)
         return w
