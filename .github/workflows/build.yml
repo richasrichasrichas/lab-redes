@@ -5,9 +5,13 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -21,9 +25,24 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
       - run: pip install -r requirements.txt pyinstaller
       - run: python tests_smoke.py
+        env:
+          QT_QPA_PLATFORM: offscreen
       - run: python tests_netprobe.py
+        env:
+          QT_QPA_PLATFORM: offscreen
       - run: python build.py
+      - name: Nomear o arquivo por plataforma
+        shell: bash
+        run: |
+          mkdir release
+          if [ "$RUNNER_OS" = "Windows" ]; then cp dist/LabRedesSemFio.exe release/LabRedesSemFio-windows.exe
+          else cp dist/LabRedesSemFio release/LabRedesSemFio-linux && chmod +x release/LabRedesSemFio-linux; fi
       - uses: actions/upload-artifact@v4
         with:
           name: LabRedesSemFio-${{ runner.os }}
-          path: dist/*
+          path: release/*
+      - name: Publicar na Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
