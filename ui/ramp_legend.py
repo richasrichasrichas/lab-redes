@@ -4,7 +4,7 @@ from PyQt6.QtGui import QColor, QLinearGradient, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from labredes.heatmap import RAMPS
-from .theme import C
+from .theme import C, bind_css
 
 
 class Bar(QWidget):
@@ -36,7 +36,7 @@ class RampLegend(QWidget):
         self.title, self.lo, self.hi, self.bar = QLabel(), QLabel(), QLabel(), Bar()
         for w in (self.title, self.lo, self.bar, self.hi):
             row.addWidget(w)
-        self.setStyleSheet(f'QLabel {{ color:{C.mute}; font-size:12px; }}')
+        bind_css(self, lambda: f'QLabel {{ color:{C.mute}; font-size:12px; }}')
 
     def set_layer(self, layer):
         r = RAMPS.get(layer)

@@ -6,7 +6,7 @@ from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from labredes.util import clamp, fmt
-from .theme import C, qc
+from .theme import C, bind_css, qc
 
 SP_MIN, SP_MAX = 50, 1e6  # 0,05 ms a 1 s de tempo simulado por segundo real
 
@@ -102,7 +102,7 @@ class TimeBar(QFrame):
         r2.addWidget(QLabel('agora'))
         v.addLayout(r2)
         self.note = QLabel(); self.note.setWordWrap(True)
-        self.note.setStyleSheet(f'color:{C.red}; font-weight:600; font-size:12px;')
+        bind_css(self.note, lambda: f'color:{C.red}; font-weight:600; font-size:12px;')
         v.addWidget(self.note)
 
         self.back.clicked.connect(self.step_back)

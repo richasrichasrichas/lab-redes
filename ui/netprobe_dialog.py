@@ -11,7 +11,7 @@ from netprobe.to_simulation import build as build_simulation, describe
 from .net_charts import ChannelChart, LatencyChart
 from .net_report_html import progress_html, report_html, report_text
 from .net_worker import NetWorker
-from .theme import C
+from .theme import C, bind_css
 
 
 class NetProbeDialog(QDialog):
@@ -30,7 +30,7 @@ class NetProbeDialog(QDialog):
         sub = QLabel('Usa a placa de rede deste computador para medir a conexão onde você está: sinal e canais do Wi‑Fi, '
                      'latência, perda, DNS, caminho até a internet e velocidade.')
         sub.setWordWrap(True)
-        sub.setStyleSheet(f'color:{C.mute};')
+        bind_css(sub, lambda: f'color:{C.mute};')
         v.addWidget(title)
         v.addWidget(sub)
 
@@ -51,7 +51,7 @@ class NetProbeDialog(QDialog):
         self.bar.setRange(0, len(STEPS))
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(8)
-        self.bar.setStyleSheet(f'QProgressBar {{ background:{C.line}; border-radius:4px; }} QProgressBar::chunk {{ background:{C.red}; border-radius:4px; }}')
+        bind_css(self.bar, lambda: f'QProgressBar {{ background:{C.line}; border-radius:4px; }} QProgressBar::chunk {{ background:{C.accent}; border-radius:4px; }}')
         v.addWidget(self.bar)
 
         body = QHBoxLayout()
@@ -84,7 +84,7 @@ class NetProbeDialog(QDialog):
         bottom.addStretch(1)
         note = QLabel('Envia pings e consultas DNS a servidores públicos (Cloudflare, Google); o teste de velocidade baixa um arquivo da Cloudflare. Nada do seu computador é enviado.')
         note.setWordWrap(True)
-        note.setStyleSheet(f'color:{C.mute}; font-size:11px;')
+        bind_css(note, lambda: f'color:{C.mute}; font-size:11px;')
         v.addLayout(bottom)
         v.addWidget(note)
 

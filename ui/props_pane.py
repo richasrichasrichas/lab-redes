@@ -14,7 +14,7 @@ from labredes.util import dBm, fc_of, fmt, mw
 from .bt_map import BtMap
 from .helpers import state_text
 from .html_panes import env_html
-from .theme import C
+from .theme import C, bind_css
 
 
 def kv(a, b):
@@ -53,7 +53,7 @@ class PropsPane(QScrollArea):
         l = QLabel(t)
         l.setWordWrap(True)
         l.setTextFormat(Qt.TextFormat.RichText)
-        l.setStyleSheet(f'color:{color or C.mute}; font-size:12px;')
+        bind_css(l, lambda: f'color:{color or C.mute}; font-size:12px;')
         self.v.addWidget(l)
         return l
 
