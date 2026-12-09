@@ -30,6 +30,9 @@ jobs:
       - run: python tests_netprobe.py
         env:
           QT_QPA_PLATFORM: offscreen
+      - run: python tests_themes.py
+        env:
+          QT_QPA_PLATFORM: offscreen
       - run: python build.py
       - name: Nomear o arquivo por plataforma
         shell: bash

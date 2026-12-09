@@ -15,6 +15,23 @@ Também dá para abrir e salvar em outro arquivo pelo menu Arquivo.
 
 Atalhos: `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
 
+## Temas de cores (Ferramentas ▸ Aparência e temas de cores…, Ctrl+Shift+T)
+A troca vale na hora, sem reiniciar, e fica guardada em `~/.config/lab-redes-sem-fio/tema.json`.
+
+- **Temas prontos:** Claro, Escuro, Oceano, Floresta, Pôr do sol, Noturno, Nord, Solarizado e Alto contraste.
+  *Seguir o sistema* escolhe Claro ou Escuro conforme o sistema operacional.
+- **Seu próprio perfil:** *Criar meu tema a partir deste* copia o tema escolhido; clique em cada cor (fundo, texto,
+  destaque, sucesso, alerta, quadros DATA, RTS/CTS, Bluetooth…) para trocá-la. Dá para renomear e excluir. Os seus
+  aparecem na lista com ★.
+- **Exportar e importar:** *Exportar perfil…* grava um `.json` com o nome e as cores do tema selecionado;
+  *Importar perfil…* lê um arquivo desses (de outra pessoa ou de outro computador) e o adiciona aos seus temas. Perfis
+  com cores inválidas são recusados; se faltarem cores além de fundo e texto, o resto é completado.
+
+Formato do perfil (todas as cores em `#rrggbb`):
+
+    {"formato": "lab-redes-tema", "versao": 1, "nome": "Meu tema",
+     "cores": {"bg": "#102030", "ink": "#f0f0f0", "accent": "#ff00aa", ...}}
+
 ## Testar minha rede (botão no topo, Ctrl+T)
 
 Mede a conexão do próprio computador, pela placa de rede que carrega a rota padrão (Wi‑Fi ou cabo):
@@ -101,7 +118,8 @@ O PyInstaller não cruza plataformas: o executável do Windows precisa ser gerad
 
 | Módulo | Parte da tela |
 |---|---|
-| `theme.py`, `canvas2d.py`, `icons.py` | cores claro/escuro; camada tipo canvas 2D; ícones |
+| `theme.py`, `themes.py`, `theme_dialog.py` | aplica o tema em tempo real; perfis prontos, do usuário e importação/exportação (sem Qt); janela de escolha |
+| `canvas2d.py`, `icons.py` | camada tipo canvas 2D; ícones |
 | `session.py` | ferramenta, seleção, arrasto e a lógica do mouse |
 | `plan_view.py`, `timeline_view.py` | planta e linha do tempo do ar |
 | `palette_bar.py`, `time_bar.py`, `ramp_legend.py` | paleta, controle de tempo, legenda do mapa |
@@ -115,5 +133,6 @@ Para mudar uma característica, mexa só no módulo dela. Para criar um cenário
 
     python tests_smoke.py      # motor da simulação
     python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
+    python tests_themes.py     # temas: perfis, importar/exportar, troca em tempo real
 
 O primeiro roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.
