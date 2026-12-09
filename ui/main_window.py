@@ -1,4 +1,5 @@
 """Janela principal: junta planta, paleta, controle de tempo, linha do tempo e painéis."""
+import copy
 import time
 
 from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
@@ -16,6 +17,8 @@ import json
 
 from netprobe.to_simulation import build as build_net, describe
 from .net_worker import NetWorker
+from labredes.blueteam import BlueTeam
+from .blue_dialog import BlueTeamDialog
 from .netprobe_dialog import NetProbeDialog
 from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
@@ -36,6 +39,8 @@ class MainWindow(QMainWindow):
     def __init__(self, lab):
         super().__init__()
         self.lab = lab
+        self.blue = BlueTeam(lab)
+        self._backup, self._blue_dlg = None, None      # planta do usuário guardada durante uma rodada de Blue Team
         self.ss = Session(lab)
         self.setWindowTitle('Laboratório de redes sem fio')
         self.setWindowIcon(QIcon(resource_path('assets', 'icon.png')))
@@ -139,7 +144,8 @@ class MainWindow(QMainWindow):
         a.setShortcut('Ctrl+T')
         a.triggered.connect(self.open_netprobe)
         t.addAction(a)
-        for text, fn, key in [('Aparência e temas de cores…', self.open_themes, 'Ctrl+Shift+T'),
+        for text, fn, key in [('Modo Blue Team (treino de defesa)…', self.open_blue, 'Ctrl+Shift+B'),
+                              ('Aparência e temas de cores…', self.open_themes, 'Ctrl+Shift+T'),
                               ('Importar minha rede para o sandbox', self.quick_import, 'Ctrl+Shift+I'),
                               ('Importar relatório de rede (.json)…', self.import_report, None)]:
             a = QAction(text, self)
@@ -172,6 +178,12 @@ class MainWindow(QMainWindow):
         col.addWidget(title)
         col.addWidget(sub)
         row.addLayout(col, 1)
+        self.blue_btn = QPushButton('🛡  Blue Team')
+        self.blue_btn.setObjectName('main')
+        self.blue_btn.setMinimumHeight(38)
+        self.blue_btn.setToolTip('Treino de defesa: um atacante age na rede e você precisa resolver (Ctrl+Shift+B)')
+        self.blue_btn.clicked.connect(self.open_blue)
+        row.addWidget(self.blue_btn)
         self.net_btn = QPushButton('📡  Testar minha rede')
         self.net_btn.setObjectName('main')
         self.net_btn.setMinimumHeight(38)
@@ -207,6 +219,8 @@ class MainWindow(QMainWindow):
         self.timer.start()
 
     def load_scenario(self, key, data=None):
+        if not self._leave_blue():
+            return
         lab, ss = self.lab, self.ss
         lab.load(None if data else SCEN[key][2], data)
         ss.sel, ss.pending, ss.drag = None, None, None
@@ -232,6 +246,8 @@ class MainWindow(QMainWindow):
 
     def load_builder(self, builder, tip):
         """Joga uma situação (função construtora) no sandbox e dispara o ping combinado, se houver."""
+        if not self._leave_blue():
+            return
         lab, ss = self.lab, self.ss
         lab.load(builder)
         ss.sel, ss.pending, ss.drag = None, None, None
@@ -247,6 +263,51 @@ class MainWindow(QMainWindow):
             if src and dst:
                 lab.send_pdu(src.id, dst.id)
         self.save()
+
+    # ---------- modo Blue Team ----------
+    def _leave_blue(self):
+        """Antes de trocar a planta: encerra a rodada de Blue Team (pede confirmação se estiver valendo)."""
+        if self.blue.state in ('waiting', 'active'):
+            if QMessageBox.question(self, 'Rodada em andamento', 'Há uma rodada de Blue Team em andamento. Encerrá-la e trocar a planta?') \
+                    != QMessageBox.StandardButton.Yes:
+                return False
+            self.blue.stop()
+        if self.blue.state == 'done':
+            self.blue.stop()
+        self._backup = None
+        return True
+
+    def open_blue(self):
+        if self._blue_dlg is None:
+            self._blue_dlg = BlueTeamDialog(self.blue, self)
+            self._blue_dlg.start_requested.connect(self.blue_start)
+            self._blue_dlg.stop_requested.connect(self.blue_stop)
+        self._blue_dlg.refresh(True)
+        self._blue_dlg.show()
+        self._blue_dlg.raise_()
+        self._blue_dlg.activateWindow()
+
+    def blue_start(self, level, seed):
+        if self._backup is None:
+            self._backup = copy.deepcopy(self.lab.to_json())
+        self.blue.start(level, seed=seed or None)
+        ss = self.ss
+        ss.sel, ss.pending, ss.drag = None, None, None
+        ss.set_tool('select')
+        self.tip.setText('<b>Blue Team.</b> A rede está normal por enquanto. Veja o inventário na janela do SOC, observe e espere o primeiro chamado.')
+        self.scen.setCurrentIndex(self.scen.findData('vazio'))
+        self.timeline.sync_height()
+        self.timebar.set_speed(self.lab.speed)
+        self.side.set_tab('log')
+        self.side.render(True)
+        self._blue_dlg.refresh(True)
+
+    def blue_stop(self):
+        self.blue.stop()
+        data, self._backup = self._backup, None
+        if data:
+            self.load_scenario(None, data)
+        self._blue_dlg.refresh(True)
 
     def open_themes(self):
         if getattr(self, '_themes', None) is None:
@@ -333,6 +394,8 @@ class MainWindow(QMainWindow):
 
     # ---------- arquivos ----------
     def save(self):
+        if self._backup is not None:        # durante o Blue Team a planta do usuário no disco fica intocada
+            return
         try:
             storage.save(self.lab)
         except OSError:
@@ -366,12 +429,16 @@ class MainWindow(QMainWindow):
         if lab.dirty and allow:
             self._last_rebuild = now
         lab.advance_real(dt, now, allow)
+        if self.blue.state in ('waiting', 'active'):
+            self.blue.update()
         self.plan.update()
         self.timeline.update()
         if now - self._last_panel > 0.3 or not lab.running:
             if now - self._last_panel > 0.3:
                 self._last_panel = now
                 self.side.render(False)
+                if self._blue_dlg is not None and self._blue_dlg.isVisible():
+                    self._blue_dlg.refresh()
             self.timebar.refresh()
 
     # ---------- teclado ----------
