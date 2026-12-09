@@ -146,11 +146,12 @@ class PlanView(QWidget):
             ap = lab.by_id(lab.ASSOC.get(cl.id))
             if not ap:
                 continue
-            c.strokeStyle = C.red if ap.rogue else ap_color(lab, ap.id)
-            c.globalAlpha, c.lineWidth = .7, 3 if ap.rogue else 2
+            shown = ap.rogue and not lab.blind        # no Blue Team o AP falso não se denuncia
+            c.strokeStyle = C.red if shown else ap_color(lab, ap.id)
+            c.globalAlpha, c.lineWidth = .7, 3 if shown else 2
             c.beginPath(); c.moveTo(cl.x * PX, cl.y * PX); c.lineTo(ap.x * PX, ap.y * PX); c.stroke()
             c.globalAlpha, c.lineWidth = 1, 2
-            if ap.rogue and CW >= 640:
+            if shown and CW >= 640:
                 c.text('tráfego pelo atacante', (cl.x * .6 + ap.x * .4) * PX, (cl.y * .6 + ap.y * .4) * PX - 8, size=11, weight=700, col=C.red)
         c.setLineDash([])
         # rotas
@@ -251,7 +252,7 @@ class PlanView(QWidget):
             icon(c, d.kind, x, y, s, col, C.ink, C.card)
             if (is_noise(d) or is_ap(d)) and d.on is False:
                 c.text('desligado', x, y - s * 1.8, size=11, col=C.mute)
-            if is_rogue(d):
+            if is_rogue(d) and not lab.blind:
                 c.save(); c.strokeStyle, c.lineWidth = C.red, 2.5; c.setLineDash([4, 4])
                 c.beginPath(); c.arc(x, y, s * 2, 0, 7); c.stroke(); c.restore()
                 c.text('⚠ AP falso', x, y - s * 2.3, size=12, weight=800, col=C.red)

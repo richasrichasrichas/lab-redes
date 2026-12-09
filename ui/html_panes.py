@@ -22,6 +22,11 @@ def link(act, text):
 
 
 def diag_html(lab):
+    if lab.blind:
+        return ('<h3>Diagnóstico automático desligado</h3>'
+                f'<p style="color:{C.mute};">No modo Blue Team a análise pronta fica escondida: é você quem investiga. '
+                'Use o <b>Inventário</b> da janela do SOC, a aba <b>Eventos</b> (trocas de AP, desconexões), as <b>Estatísticas</b> '
+                'por aparelho, o mapa de calor e as propriedades de cada aparelho. Dicas custam pontos.</p>')
     col = {'bad': C.red, 'warn': C.amber, 'ok': C.green}
     items = ''.join(f'<p style="margin:0 0 10px 0;"><span style="color:{col[k]};">▌</span><b>{esc(t)}</b><br>{esc(x)}</p>' for k, t, x in lab.DIAG)
     return f'<h3>Diagnóstico da rede</h3><p style="color:{C.mute};">Atualiza sozinho quando você muda a planta.</p>{items}'

@@ -175,8 +175,9 @@ class PropsPane(QScrollArea):
             self._combo('Segurança', list(SECS.items()), sec, lambda v: self._set_dev(d, 'sec', v))
             if sec in ('wpa2', 'ent'):
                 self._check('PMF (802.11w): assinar os quadros de gerência', d.pmf, lambda v: self._set_dev(d, 'pmf', v))
-            self._combo('Quem instalou', [(False, 'AP oficial da rede'), (True, 'AP falso / não autorizado (rogue AP)')], bool(d.rogue), lambda v: self._set_dev(d, 'rogue', v))
-            if d.rogue:
+            if not lab.blind:
+                self._combo('Quem instalou', [(False, 'AP oficial da rede'), (True, 'AP falso / não autorizado (rogue AP)')], bool(d.rogue), lambda v: self._set_dev(d, 'rogue', v))
+            if d.rogue and not lab.blind:
                 self._label('Atacante')
                 if sec in ('wpa2', 'wpa3'):
                     self._check('Conhece a senha da rede (vazada ou fácil)', d.knowsKey, lambda v: self._set_dev(d, 'knowsKey', v))
@@ -268,14 +269,14 @@ class PropsPane(QScrollArea):
         rows, extra = '', ''
         if is_client(d):
             ap = lab.by_id(lab.ASSOC.get(d.id))
-            refusals = ''.join(f'<br><small>Recusou {esc(a.name)}: {esc(lab.refuse(d, a))}.</small>' for a in lab.APS if ssid_of(a) == ssid_of(d) and lab.refuse(d, a))
+            refusals = '' if lab.blind else ''.join(f'<br><small>Recusou {esc(a.name)}: {esc(lab.refuse(d, a))}.</small>' for a in lab.APS if ssid_of(a) == ssid_of(d) and lab.refuse(d, a))
             dz = lab.DEAUTH.get(d.id)
-            dzt = (f'<br><span style="color:{C.red};">{"Recebendo deauth forjado, mas o PMF faz o aparelho descartá-lo." if dz["blocked"] else "Recebendo deauth forjado: foi derrubado do AP oficial."}</span>' if dz else '')
+            dzt = (f'<br><span style="color:{C.red};">{"Recebendo deauth, mas o PMF faz o aparelho descartá-lo." if dz["blocked"] else "Recebendo deauth: foi derrubado do AP."}</span>' if dz else '')
             if not ap:
                 rows += kv('AP', 'nenhum')
                 extra += refusals + dzt
             else:
-                if ap.rogue:
+                if ap.rogue and not lab.blind:
                     extra += f'<span style="color:{C.red};"><b>Conectado ao AP falso. O atacante vê todo o tráfego depois que ele sai do Wi‑Fi.</b></span>'
                 extra += refusals + dzt
                 dn, up = lab.P(ap.id, d.id), lab.P(d.id, ap.id)
