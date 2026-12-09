@@ -2,7 +2,7 @@
 import time
 
 from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
-from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
                              QLineEdit, QMainWindow, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
 
@@ -13,6 +13,7 @@ from labredes.constants import MATS
 from labredes.util import dBm, fmt
 from . import storage
 from .palette_bar import PaletteBar
+from .resources import resource_path
 from .plan_view import PlanView
 from .ramp_legend import RampLegend
 from .session import Session
@@ -31,6 +32,7 @@ class MainWindow(QMainWindow):
         self.lab = lab
         self.ss = Session(lab)
         self.setWindowTitle('Laboratório de redes sem fio')
+        self.setWindowIcon(QIcon(resource_path('assets', 'icon.png')))
         self.resize(1480, 940)
         self._build()
         self._connect()
@@ -47,6 +49,7 @@ class MainWindow(QMainWindow):
         root = QWidget()
         self.setCentralWidget(root)
         outer = QVBoxLayout(root)
+        outer.addLayout(self._header())
         bar = QHBoxLayout()
         bar.addWidget(QLabel('<b>Cenário</b>'))
         self.scen = QComboBox()
@@ -132,6 +135,24 @@ class MainWindow(QMainWindow):
             a.setShortcut(key)
             a.triggered.connect(fn)
             m.addAction(a)
+
+    def _header(self):
+        row = QHBoxLayout()
+        row.setSpacing(14)
+        logo = QLabel()
+        logo.setPixmap(QPixmap(resource_path('assets', 'icon.png')).scaled(
+            52, 52, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        row.addWidget(logo)
+        col = QVBoxLayout()
+        col.setSpacing(0)
+        title = QLabel('Laboratório de redes sem fio')
+        title.setStyleSheet('font-size:28px; font-weight:800;')
+        sub = QLabel('Monte uma rede como no Packet Tracer e veja a camada física e o acesso ao meio acontecendo.')
+        sub.setStyleSheet(f'color:{C.mute};')
+        col.addWidget(title)
+        col.addWidget(sub)
+        row.addLayout(col, 1)
+        return row
 
     def _connect(self):
         ss = self.ss

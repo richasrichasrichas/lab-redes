@@ -51,12 +51,24 @@ def setup(app):
         QPushButton:checked, QToolButton:checked {{ background:{C.ink}; color:{C.bg}; }}
         QPushButton:disabled {{ color:{C.mute}; border-color:{C.line}; }}
         QPushButton:focus {{ border-color:{C.blue}; }}
+        QPushButton#tab {{ padding:4px 3px; font-size:12px; border-radius:12px; }}
         QPushButton#main {{ background:{C.ink}; color:{C.bg}; }}
         QToolButton.tool, QToolButton#tool {{ border:2px solid transparent; border-radius:10px; background:{C.soft}; padding:2px; font-size:11px; }}
         QToolButton#tool:checked {{ border-color:{C.red}; background:{C.bg}; color:{C.ink}; }}
         QFrame#timebar, QFrame#pane {{ border:2px solid {C.line}; border-radius:12px; }}
         QLabel#tip {{ background:{C.soft}; border-left:5px solid {C.red}; border-radius:6px; padding:8px 12px; }}
         QLabel#live {{ background:{C.soft}; border-radius:8px; padding:10px; }}
+        QComboBox {{ border:2px solid {C.line}; border-radius:12px; padding:4px 10px; background:{C.bg}; }}
+        QComboBox:hover, QComboBox:focus {{ border-color:{C.ink}; }}
+        QComboBox QAbstractItemView {{ background:{C.card}; selection-background-color:{C.red}; }}
+        QLineEdit {{ border:2px solid {C.line}; border-radius:8px; padding:4px 8px; background:{C.bg}; }}
+        QLineEdit:focus {{ border-color:{C.blue}; }}
+        QPushButton:hover, QToolButton:hover {{ border-color:{C.red}; }}
+        QScrollBar:vertical {{ width:10px; background:transparent; }}
+        QScrollBar::handle:vertical {{ background:{C.line}; border-radius:5px; min-height:30px; }}
+        QScrollBar:horizontal {{ height:10px; background:transparent; }}
+        QScrollBar::handle:horizontal {{ background:{C.line}; border-radius:5px; min-width:30px; }}
+        QScrollBar::add-line, QScrollBar::sub-line {{ width:0; height:0; }}
         QTextBrowser {{ border:none; background:transparent; }}
         QSlider::groove:horizontal {{ height:6px; background:{C.line}; border-radius:3px; }}
         QSlider::handle:horizontal {{ background:{C.red}; width:16px; margin:-6px 0; border-radius:8px; }}

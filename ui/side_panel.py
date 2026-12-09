@@ -27,7 +27,7 @@ class SidePanel(QWidget):
         for key, text in TABS:
             b = QPushButton(text)
             b.setCheckable(True)
-            b.setStyleSheet('padding:3px 3px; font-size:12px;')
+            b.setObjectName('tab')
             b.clicked.connect(lambda _=False, k=key: self.set_tab(k))
             self.group.addButton(b)
             self.btns[key] = b
