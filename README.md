@@ -103,6 +103,13 @@ no Windows usa `netsh`, PowerShell e `ping`/`tracert` (saídas em inglês e port
 
 A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report_html.py` e `ui/net_worker.py`.
 
+## Enchimento das paredes
+
+Ao selecionar uma parede, o painel Propriedades tem, além do material, o **enchimento do miolo**: fibra de vidro, lã de rocha,
+placa acústica, espuma/EPS ou manta com alumínio. A perda da parede é a do material mais a do enchimento (o painel mostra o total),
+e o mapa de calor e os diagnósticos já usam o valor somado. Lãs e placas quase não atenuam o Wi‑Fi (+0,5 a +2 dB); só a manta com
+alumínio reflete de verdade (+8 dB em 2,4 e +10 dB em 5 GHz). Os valores ficam em `FILLS`, em `labredes/constants.py`, e são aproximados.
+
 ## Importar planta baixa (Arquivo ▸ Importar planta baixa…, Ctrl+Shift+P)
 
 Põe o desenho de um prédio de fundo da planta, na escala real, para posicionar os APs sobre as paredes de verdade.
