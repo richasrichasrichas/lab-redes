@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Laboratório de redes sem fio
+Comment=Simulador de redes Wi-Fi e teste da sua rede real
+Exec=LabRedesSemFio
+Icon=labredes
+Categories=Education;Network;Science;
+Terminal=false
+StartupWMClass=LabRedesSemFio

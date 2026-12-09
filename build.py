@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Gera o executável do sistema atual (Linux, Windows ou macOS) em dist/.
 
+Com --onedir gera uma pasta em vez de um arquivo único (usado para o AppImage).
+
     pip install -r requirements.txt pyinstaller
     python build.py
 """
@@ -14,7 +16,7 @@ NAME = 'LabRedesSemFio'
 icon = os.path.join(ROOT, 'assets', 'icon.ico' if platform.system() == 'Windows' else 'icon.png')
 
 cmd = [
-    sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile', '--windowed',
+    sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir' if '--onedir' in sys.argv else '--onefile', '--windowed',
     '--name', NAME, '--icon', icon,
     '--add-data', f"{os.path.join(ROOT, 'assets')}{os.pathsep}assets",
     '--exclude-module', 'tkinter', '--exclude-module', 'PyQt6.QtNetwork', '--exclude-module', 'PyQt6.QtQml',
