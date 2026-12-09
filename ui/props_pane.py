@@ -269,7 +269,9 @@ class PropsPane(QScrollArea):
         rows, extra = '', ''
         if is_client(d):
             ap = lab.by_id(lab.ASSOC.get(d.id))
-            refusals = '' if lab.blind else ''.join(f'<br><small>Recusou {esc(a.name)}: {esc(lab.refuse(d, a))}.</small>' for a in lab.APS if ssid_of(a) == ssid_of(d) and lab.refuse(d, a))
+            # às cegas, o motivo da recusa de um AP legítimo é evidência (segurança diferente); o de um AP falso entregaria o ataque
+            refusals = ''.join(f'<br><small>Recusou {esc(a.name)}: {esc(lab.refuse(d, a))}.</small>' for a in lab.APS
+                               if ssid_of(a) == ssid_of(d) and lab.refuse(d, a) and not (lab.blind and a.rogue))
             dz = lab.DEAUTH.get(d.id)
             dzt = (f'<br><span style="color:{C.red};">{"Recebendo deauth, mas o PMF faz o aparelho descartá-lo." if dz["blocked"] else "Recebendo deauth: foi derrubado do AP."}</span>' if dz else '')
             if not ap:

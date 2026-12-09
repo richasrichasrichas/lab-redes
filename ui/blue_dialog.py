@@ -10,9 +10,9 @@ from .blue_html import feed_html, inventory_html, result_html
 from .theme import C, bind_css
 
 LEVEL_INFO = {
-    1: 'Poucos aparelhos e ataques mais diretos (gêmeo malvado em rede aberta, consumo abusivo, interferência).',
-    2: 'Rede maior e ataques de nível médio (deauth em massa, AP ligado ao switch).',
-    3: 'Rede cheia e todos os ataques, inclusive a senha vazada e a combinação de técnicas.',
+    1: 'Poucos aparelhos e casos diretos: gêmeo malvado em rede aberta, consumo abusivo, interferência, mais um falso positivo e uma falha de configuração simples.',
+    2: 'Rede maior; entram o deauth em massa, o AP ligado ao switch, falsos positivos mais enganosos e canais repetidos.',
+    3: 'Rede cheia e todos os casos, inclusive a senha vazada, a combinação de técnicas e a segurança trocada num AP.',
 }
 
 
@@ -42,9 +42,10 @@ class BlueTeamDialog(QDialog):
         v = QVBoxLayout(w)
         intro = QLabel(
             'Você é o <b>time azul</b>. Uma rede de escritório será gerada ao acaso e, depois de alguns instantes, um <b>NPC atacante</b> '
-            'vai agir nela: um visitante que chega e usa um ataque sorteado. Você recebe só o sintoma, como um chamado do helpdesk.<br><br>'
+            'vai acontecer algo: um ataque sorteado, <b>mas nem todo alerta é ataque</b>. Pode ser um falso positivo (atividade legítima que parece ameaça) '
+            'ou uma falha de configuração, sem atacante nenhum. Você recebe só o sintoma, como um chamado do helpdesk.<br><br>'
             '<b>Seu trabalho:</b> investigar com o mapa, os Eventos, as Estatísticas e as propriedades dos aparelhos (o diagnóstico automático '
-            'fica desligado); <b>dizer qual é o ataque</b>; e <b>conter</b> a ameaça na planta sem derrubar a rede.')
+            'fica desligado); <b>dizer o que está acontecendo</b>; e <b>resolver</b> na planta sem derrubar a rede e sem mexer no que é legítimo.')
         intro.setWordWrap(True)
         intro.setTextFormat(Qt.TextFormat.RichText)
         v.addWidget(intro)
@@ -96,7 +97,7 @@ class BlueTeamDialog(QDialog):
         self.tabs.addTab(self.feed, 'Chamados e anotações')
         self.tabs.addTab(self.inv, 'Inventário autorizado')
         v.addWidget(self.tabs, 1)
-        v.addWidget(QLabel('<b>Qual é o ataque?</b>'))
+        v.addWidget(QLabel('<b>O que está acontecendo?</b>'))
         row = QHBoxLayout()
         self.options = QComboBox()
         row.addWidget(self.options, 1)
@@ -107,7 +108,7 @@ class BlueTeamDialog(QDialog):
         row = QHBoxLayout()
         self.hint_btn = QPushButton('Pedir dica (−5)')
         self.hint_btn.clicked.connect(self.bt.hint)
-        self.check_btn = QPushButton('Conferir contenção')
+        self.check_btn = QPushButton('Conferir resolução')
         self.check_btn.clicked.connect(self.check)
         self.giveup_btn = QPushButton('Desistir')
         self.giveup_btn.clicked.connect(self.bt.give_up)
@@ -143,11 +144,11 @@ class BlueTeamDialog(QDialog):
         if bt.state != 'active':
             return
         if bt.contained():
-            bt.say('good', 'A ameaça foi contida e a rede continua de pé.' + ('' if bt.diagnosed else ' Falta declarar o diagnóstico.'))
+            bt.say('good', 'Resolvido: a rede está de pé e nada mais precisa ser feito.')
         elif not bt.service_ok():
-            bt.say('bad', 'Um ponto de acesso oficial está desligado ou foi removido: isso derruba a rede, não contém a ameaça.')
+            bt.say('bad', 'Um ponto de acesso oficial está desligado ou foi removido: isso derruba a rede, não resolve.')
         else:
-            bt.say('bad', 'A ameaça ainda está ativa. Continue investigando.')
+            bt.say('bad', 'Ainda não está resolvido. Continue investigando.')
         self.refresh(True)
 
     def _again(self):
@@ -184,8 +185,9 @@ class BlueTeamDialog(QDialog):
                 self._feed_len = len(bt.feed)
                 self.feed.setHtml(feed_html(bt.feed))
             active = bt.state == 'active'
-            for b in (self.diag_btn, self.hint_btn, self.check_btn):
+            for b in (self.diag_btn, self.hint_btn):
                 b.setEnabled(active)
+            self.check_btn.setEnabled(active and bt.diagnosed)
             self.options.setEnabled(active and not bt.diagnosed)
             self.diag_btn.setEnabled(active and not bt.diagnosed)
             self.status.setText(self._status_text())
@@ -196,5 +198,6 @@ class BlueTeamDialog(QDialog):
         if bt.state == 'waiting':
             return f'🟢 <b>Monitorando.</b> Nenhum alerta por enquanto. {lab}'
         mm, ss = divmod(int(time.monotonic() - bt.attack_wall), 60)
-        part = ('diagnóstico ✔' if bt.diagnosed else 'diagnóstico pendente') + ' · ' + ('contida ✔' if bt.contained() else 'contenção pendente')
-        return f'🔴 <b>Incidente em andamento</b> há {mm}:{ss:02d} · {part}. {lab}'
+        # antes do diagnóstico, nada sobre a resolução: "já está resolvido" entregaria que não há nada a fazer
+        part = ('diagnóstico ✔ · resolução pendente' if bt.diagnosed else 'diagnóstico pendente')
+        return f'🔴 <b>Alerta em análise</b> há {mm}:{ss:02d} · {part}. {lab}'
