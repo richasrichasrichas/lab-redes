@@ -50,7 +50,12 @@ class SecurityMixin:
             if not c or not a or not f or self.ASSOC.get(cid) == v['atk']:
                 continue
             now = self.by_id(self.ASSOC.get(cid))
-            if v['blocked']:
+            if self.blind:      # no Blue Team o analista só vê o que um sensor real veria
+                if v['blocked']:
+                    why = f'{c.name} descartou um quadro de deauth sem assinatura válida (PMF): parecia vir de {f.name}'
+                else:
+                    why = f"{c.name} recebeu um deauth (parecia vir de {f.name}) e se desconectou; depois reassociou em {now.name if now else 'nenhum AP'}"
+            elif v['blocked']:
                 why = f'{a.name} forjou um deauth "vindo" de {f.name}, mas {c.name} descartou: com PMF os quadros de gerência são assinados e o falso não tem a chave'
             else:
                 why = f"{a.name} forjou um deauth \"vindo\" de {f.name} e {c.name} se desconectou; depois reassociou em {now.name if now else 'nenhum AP'}"

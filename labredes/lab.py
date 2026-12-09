@@ -40,3 +40,4 @@ class Lab(PlantMixin, PropagationMixin, SecurityMixin, HeatmapMixin, Association
         self.SNAPS, self.snap_idx, self.HEAD = [], None, None
         self.last_snap_ev, self.last_snap_real = -1, 0.0
         self.on_message = None  # callback(texto) opcional
+        self.blind = False  # modo Blue Team: esconde as respostas prontas (diagnóstico, rótulo de AP falso)

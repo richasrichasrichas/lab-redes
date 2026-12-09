@@ -72,7 +72,7 @@ class PduMixin:
         if p.at == p.dst:
             return self.pdu_done(p)
         here = self.by_id(p.at)
-        if is_rogue(here) and not root.caught:
+        if is_rogue(here) and not root.caught and not self.blind:
             root.caught = here.name
             self.log_ev(t=S.t, t1=S.t, kind='ROGUE', src=p.at, dst=p.dst, ok=False, why=f"{here.name} (AP falso) recebeu o {'resposta' if p.reply else 'ping'} nº {root.id}. A criptografia do Wi‑Fi termina no AP, então o atacante lê e pode alterar o conteúdo antes de repassar.")
             self.flash(here.x, here.y, 'interceptado', 'red')

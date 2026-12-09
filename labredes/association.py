@@ -62,7 +62,7 @@ class AssociationMixin:
                 self.MASKS.pop(c.id, None)
             if S and c.id in prev and prev.get(c.id) != self.ASSOC.get(c.id):
                 to = pick.name if pick else 'nenhum AP'
-                if pick and pick.rogue:
+                if pick and pick.rogue and not self.blind:
                     self.log_ev(t=S.t, t1=S.t, kind='ROGUE', src=c.id, dst=pick.id, ok=False, why=f'{c.name} entrou no AP falso {pick.name}: todo o tráfego dele agora passa pelo atacante')
                     self.flash(c.x, c.y, 'AP falso!', 'red')
                 self.log_ev(t=S.t, t1=S.t, kind='ROAM', src=c.id, dst=pick.id if pick else None, ok=bool(pick), why=f'{c.name} trocou de AP: agora está em {to}' if pick else f'{c.name} perdeu o sinal de todos os APs')
