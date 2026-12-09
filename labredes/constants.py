@@ -15,31 +15,7 @@ INF = float('inf')
 RATES = [(6, 'BPSK 1/2', 4), (9, 'BPSK 3/4', 6), (12, 'QPSK 1/2', 7), (18, 'QPSK 3/4', 10),
          (24, '16-QAM 1/2', 12), (36, '16-QAM 3/4', 16), (48, '64-QAM 2/3', 20), (54, '64-QAM 3/4', 22)]
 
-MATS = {
-    'drywall': dict(name='Drywall', l24=3, l5=4, col='#9aa3ad', w=4),
-    'wood': dict(name='Madeira', l24=4, l5=6, col='#a06a32', w=5),
-    'glass': dict(name='Vidro', l24=3, l5=5, col='#4fb3d9', w=4),
-    'brick': dict(name='Tijolo', l24=8, l5=12, col='#c0532d', w=6),
-    'concrete': dict(name='Concreto', l24=15, l5=23, col='#6d6d6d', w=8),
-    'metal': dict(name='Metal', l24=30, l5=35, col='#2d3a4a', w=6),
-}
-# Enchimento do miolo da parede (acréscimo de perda em dB sobre o material). Valores aproximados: lã e placas quase não
-# atenuam o Wi‑Fi (o ganho é acústico/térmico); só o enchimento com folha de alumínio reflete de verdade.
-FILLS = {
-    'none': dict(name='Sem enchimento (oca)', l24=0, l5=0, col=None),
-    'fiberglass': dict(name='Fibra de vidro', l24=0.5, l5=1, col='#f2d96b'),
-    'rockwool': dict(name='Lã de rocha', l24=1, l5=1.5, col='#b9a58a'),
-    'acoustic': dict(name='Placa acústica', l24=1, l5=2, col='#8fb996'),
-    'foam': dict(name='Espuma / EPS', l24=0.5, l5=0.5, col='#e8edf2'),
-    'foil': dict(name='Manta com alumínio', l24=8, l5=10, col='#c9d1d9'),
-}
-
-
-def wall_db(w, key):
-    """Perda (dB) de uma parede: material mais enchimento. `key` é 'l24' ou 'l5'."""
-    return MATS[w['mat']][key] + FILLS.get(w.get('fill') or 'none', FILLS['none'])[key]
-
-
+from .library import FILLS, MATS, wall_db      # noqa: E402,F401  (tipos de parede e enchimentos: editáveis, ver library.py)
 KINDS = {
     'laptop': dict(label='Notebook', role='client', txp=15),
     'phone': dict(label='Celular', role='client', txp=12),

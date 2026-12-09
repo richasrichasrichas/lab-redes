@@ -4,6 +4,7 @@ import math
 import random
 import time
 
+from . import library
 from .constants import *
 from .util import *
 from .model import *
@@ -159,9 +160,22 @@ class PlantMixin:
 
     def to_json(self):
         M = self.M
-        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'], under=M.get('under'))
+        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'], under=M.get('under'),
+                    lib=None if library.is_default(library.current()) else library.current())
+
+    def set_library(self, lib):
+        """Troca a biblioteca de materiais; paredes de tipos que sumiram passam para o primeiro tipo."""
+        library.apply(lib)
+        for w in self.M['walls']:
+            if w['mat'] not in library.MATS:
+                w['mat'] = library.default_type()
+        self.dirty = True
 
     def from_json(self, data):
+        try:
+            library.apply(data.get('lib'))             # a planta leva a sua biblioteca; sem ela, os padrões
+        except ValueError:
+            library.apply(None)
         devs = []
         for o in data['devs']:
             o = dict(o)
@@ -169,4 +183,7 @@ class PlantMixin:
         under = data.get('under')
         self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1),
                       under=dict(under) if isinstance(under, dict) and under.get('png') else None)       # planta de fundo importada
+        for w in self.M['walls']:
+            if w['mat'] not in library.MATS:
+                w['mat'] = library.default_type()
         self._reindex()

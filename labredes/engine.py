@@ -4,6 +4,7 @@ import math
 import random
 import time
 
+from . import library
 from .constants import *
 from .util import *
 from .model import *
@@ -58,6 +59,7 @@ class EngineMixin:
     def load(self, builder=None, data=None):
         self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1, under=None)
         self._dm = {}
+        library.apply(None)                            # cada planta começa com os materiais padrão (a salva traz os seus)
         if data:
             self.from_json(data)
         elif builder:
