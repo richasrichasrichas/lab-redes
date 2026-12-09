@@ -15,6 +15,35 @@ Também dá para abrir e salvar em outro arquivo pelo menu Arquivo.
 
 Atalhos: `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
 
+## Testar minha rede (botão no topo, Ctrl+T)
+
+Mede a conexão do próprio computador, pela placa de rede que carrega a rota padrão (Wi‑Fi ou cabo):
+placa e endereços, enlace Wi‑Fi (SSID, BSSID, canal, largura, padrão, sinal em dBm, taxas), redes vizinhas e
+ocupação dos canais, latência/jitter/perda até o roteador e a internet, conexões TCP, DNS (servidores configurados,
+públicos e resolvedor do sistema), caminho até a internet e velocidade de download. O diagnóstico explica o que
+achou (sinal fraco, canal disputado, NAT duplo/CGNAT, DNS lento, perda no Wi‑Fi etc.). Dá para copiar ou salvar o
+relatório (.txt/.json) e **levar a rede medida para a simulação**: o AP real, este computador e as 5 vizinhas mais
+fortes, com os canais e sinais medidos.
+
+Envia apenas pings e consultas DNS a servidores públicos (Cloudflare, Google); o teste de velocidade baixa um
+arquivo da Cloudflare. Nada do computador é enviado. No Linux usa `iw`, `nmcli`, `ip`, `ping` e `traceroute`;
+no Windows usa `netsh`, PowerShell e `ping`/`tracert` (saídas em inglês e português).
+
+| Módulo (`netprobe/`) | Faz |
+|---|---|
+| `proc.py` | executa comandos sem abrir console, saída previsível |
+| `sysinfo.py` | placa ativa, IPs, gateway, DNS |
+| `wifi.py` | enlace atual e redes vizinhas (iw/nmcli/netsh) |
+| `latency.py` | ping, jitter, perda, TCP |
+| `dns.py` | consulta direta a cada servidor DNS |
+| `route.py` | traceroute/tracert/tracepath |
+| `speed.py` | download de teste |
+| `analyze.py` | diagnóstico e escolha do canal mais livre |
+| `runner.py` | roda tudo em sequência com progresso |
+| `to_simulation.py` | monta a rede medida no simulador |
+
+A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report_html.py` e `ui/net_worker.py`.
+
 ## Executável (Linux e Windows)
 
     pip install -r requirements.txt pyinstaller
@@ -64,6 +93,7 @@ Para mudar uma característica, mexa só no módulo dela. Para criar um cenário
 
 ## Teste
 
-    python tests_smoke.py
+    python tests_smoke.py      # motor da simulação
+    python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
 
-Roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.
+O primeiro roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.
