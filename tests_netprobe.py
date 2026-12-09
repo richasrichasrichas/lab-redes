@@ -132,7 +132,36 @@ assert analyze(dict(iface=None))[0][0] == 'bad'
 b = build(dict(wifi=link))
 from labredes import Lab
 L = Lab(); L.load(b)
-assert any(d.name == 'Este computador' for d in L.devs) and sum(1 for d in L.devs if d.kind == 'ap') == 5, [d.name for d in L.devs]
+assert any(d.name == 'Este computador' for d in L.devs) and sum(1 for d in L.devs if d.kind in ('ap', 'wrouter')) == 5, [d.name for d in L.devs]
 assert build(dict(wifi=None)) is None
 assert 2 <= distance_for(-50, 2437) < distance_for(-80, 2437) <= 26
 print('netprobe: tudo certo')
+
+# ---- importação para o sandbox: Wi-Fi com topologia completa, cabo, JSON e ping combinado ----
+import json
+from netprobe.to_simulation import describe
+rep_w = dict(iface=iface, wifi=link, ping=dict(gateway=good, internet=[good]), findings=analyze(dict(iface=iface, wifi=link, ping=dict(gateway=good, internet=[good]))))
+rep_w = json.loads(json.dumps(rep_w))          # relatório salvo e relido de outro computador
+b = build(rep_w)
+assert b.ping == ('Este computador', 'Internet')
+L = Lab(); L.load(b)
+kinds = sorted(d.kind for d in L.devs)
+assert 'cloud' in kinds and 'wrouter' in kinds and len(L.M['cables']) == 1, kinds
+src = next(d for d in L.devs if d.name == 'Este computador'); dst = next(d for d in L.devs if d.name == 'Internet')
+p = L.send_pdu(src.id, dst.id)
+for _ in range(400_000):
+    L.step()
+assert p.status == 'Sucesso', p.status   # cliente -> ar -> roteador -> cabo -> internet
+assert 'Sua rede medida' in describe(rep_w) and 'Back' not in describe(rep_w) and 'Casa' in describe(rep_w)
+
+rep_c = dict(iface=dict(name='enp7s0', kind='ethernet', ipv4=['10.0.0.2/24'], gateway='10.0.0.1', speed_mbps=1000), wifi=None, ping={}, findings=[])
+bc = build(rep_c)
+L = Lab(); L.load(bc)
+assert sorted(d.kind for d in L.devs) == ['cloud', 'pc', 'router'] and len(L.M['cables']) == 2
+p = L.send_pdu(next(d.id for d in L.devs if d.kind == 'pc'), next(d.id for d in L.devs if d.kind == 'cloud'))
+for _ in range(5000):
+    L.step()
+assert p.status == 'Sucesso', p.status
+assert 'Cabo Ethernet' in describe(rep_c) and '1000 Mbps' in describe(rep_c)
+assert build(dict(iface=None, wifi=None)) is None and build({}) is None
+print('importação para o sandbox: tudo certo')
