@@ -3,9 +3,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable
 
-from ..model import ap_on, has_pmf, is_ap, is_client, ssid_of
-from ..propagation import ov
+from ..model import ap_on, has_pmf, is_ap, is_client, sec_of, ssid_of
 from ..constants import PD
+from ..propagation import ov, same_ch
 from .topology import CORP, GUEST, clamp_xy, near
 
 VISITORS = ['Visitante', 'Prestador de serviço', 'Entregador', 'Terceirizado']
@@ -23,14 +23,20 @@ class Attack:
     report: dict = field(default_factory=dict)
     harden: Callable = None         # (lab, ctx) -> bool: medida preventiva extra (vale pontos)
     harden_text: str = ''
+    diag: str = None                # qual alternativa do diagnóstico acerta (padrão: o próprio id)
+    benign: bool = False            # falso positivo: nada a conter, e mexer no inocente é erro
+    kind: str = 'attack'            # attack | false_positive | misconfig
+
+    def __post_init__(self):
+        self.diag = self.diag or self.id
 
 
 def _npc(lab, kind, x, y, **o):
     return lab.add_dev(kind, x, y, npc=True, **o)
 
 
-def _visitor(lab, rng, ctx, x, y, **o):
-    ctx['npc_name'] = ctx.get('npc_name') or 'Mallory'
+def _visitor(lab, rng, ctx, x, y, npc_name='Mallory', **o):
+    ctx['npc_name'] = npc_name
     props = dict(name=rng.choice(VISITORS), ssid='Visitantes', load='off', route=[], mspeed=0)
     props.update(o)
     x, y = clamp_xy(x, y)
@@ -56,21 +62,23 @@ def _rogue_name(rng):
     return 'AP-' + ''.join(rng.choice('0123456789ABCDEF') for _ in range(4))
 
 
-def _place_rogue(lab, rng, victims, **o):
-    """Coloca o AP falso o mais longe possível do alvo, mas perto o bastante para ele trocar de AP."""
-    v = victims[0]
+def _place_ap(lab, rng, victim, name, npc=True, wire=None, **o):
+    """Coloca um AP o mais longe possível da vítima, mas perto o bastante para ela trocar de AP."""
     ang = rng.uniform(0, 2 * math.pi)
-    name = _rogue_name(rng)
-    for dist in (4, 3, 2, 1.5, 1, .5):
-        x, y = near(v.x, v.y, dist, ang)
-        r = _npc(lab, 'ap', x, y, name=name, rogue=True, txp=23, **o)
+    make = _npc if npc else lab.add_dev
+    for dist in (4, 3, 2, 1.5, 1, .5, 0.):
+        x, y = near(victim.x, victim.y, dist, ang)
+        r = make(lab, 'ap', x, y, name=name, **o) if npc else make('ap', x, y, name=name, **o)
+        if wire:
+            lab.add_cable(wire, r.id)
         lab.rebuild()
-        if lab.ASSOC.get(v.id) == r.id or o.get('deauth'):
+        if dist == 0 or lab.ASSOC.get(victim.id) == r.id or o.get('deauth'):
             return r
         lab.delete('dev', r.id)
-    r = _npc(lab, 'ap', v.x, v.y, name=name, rogue=True, txp=23, **o)
-    lab.rebuild()
-    return r
+
+
+def _place_rogue(lab, rng, victims, **o):
+    return _place_ap(lab, rng, victims[0], _rogue_name(rng), rogue=True, txp=23, **o)
 
 
 # ---------------------------------------------------------------- gêmeo malvado em rede aberta
@@ -247,4 +255,145 @@ ATTACKS = [
            harden=lambda lab, ctx: all(has_pmf(a) for a in _legit(lab, ctx['aps'])),
            harden_text='PMF ativo em todos os APs da empresa'),
 ]
+
+
+# ================================================================ falsos positivos e falhas de configuração
+def _intact(key):
+    """Falso positivo: está tudo certo enquanto o inocente continua de pé e ligado."""
+    return lambda lab, ctx: (d := lab.by_id(ctx.get(key))) is not None and d.on is not False
+
+
+def _fp_ap_setup(lab, rng, ctx):
+    v = _victims(lab, ctx, ctx['clients'], 1)[0]
+    ap = _place_ap(lab, rng, v, 'AP-Copa', npc=False, wire=ctx['switch'], ssid=CORP, sec='wpa2', band='5', ch=149, txp=20)
+    ctx['approved'] = ap.id
+    ctx['benign'].append(ap.id)
+    _visitor(lab, rng, ctx, ap.x + 1, ap.y + 1, npc_name='o técnico contratado')
+
+
+def _fp_roam_setup(lab, rng, ctx):
+    mv = lab.by_id(ctx['mover'])
+    aps = [lab.by_id(i) for i in ctx['aps']]
+    mv.route, mv.mspeed, mv.mmode = [[aps[0].x, 22.5], [aps[-1].x, 22.5]], 6, 'pingpong'    # passa pela porta (y 20–25)
+    mv.x, mv.y = mv.route[0]
+    lab.S.mov.pop(mv.id, None)
+    ctx['npc_name'] = 'o vendedor'
+
+
+def _fp_micro_setup(lab, rng, ctx):
+    lab.by_id(ctx['micro']).on = True
+    ctx['npc_name'] = 'o micro-ondas da copa'
+
+
+def _cfg_power_setup(lab, rng, ctx):
+    ap = lab.by_id(rng.choice(ctx['aps']))
+    ap.txp = 2
+    ctx['cfg_ap'], ctx['npc_name'] = ap.id, 'alguém da equipe'
+
+
+def _cfg_power_done(lab, ctx):
+    return lab.by_id(ctx['cfg_ap']).txp >= 14
+
+
+def _cfg_channel_setup(lab, rng, ctx):
+    a, b = (lab.by_id(i) for i in ctx['aps'][:2])
+    b.ch = a.ch
+    ctx['cfg_ap'], ctx['npc_name'] = b.id, 'alguém da equipe'
+
+
+def _cfg_channel_done(lab, ctx):
+    aps = [lab.by_id(i) for i in ctx['aps']]
+    for i, a in enumerate(aps):
+        for b in aps[i + 1:]:
+            sa, sb = lab.spec(a), lab.spec(b)
+            if sa['band'] != sb['band']:
+                continue
+            p = max(lab.P(a.id, b.id), lab.P(b.id, a.id))
+            if same_ch(sa, sb) and p >= PD or (not same_ch(sa, sb) and ov(sa, sb) > .01 and p >= -92):
+                return False
+    return True
+
+
+def _cfg_sec_setup(lab, rng, ctx):
+    ap = lab.by_id(rng.choice(ctx['aps'][1:]))     # nunca o primeiro: é ele que define a segurança "salva" nos aparelhos
+    ap.sec = 'open'
+    ctx['cfg_ap'], ctx['npc_name'] = ap.id, 'alguém da equipe'
+
+
+def _cfg_sec_done(lab, ctx):
+    secs = {sec_of(lab.by_id(i)) for i in ctx['aps']}
+    return len(secs) == 1 and 'open' not in secs
+
+
+ATTACKS += [
+    Attack('fp_roam', 'Falso positivo: celular circulando pelo andar', 1,
+           'O sensor alertou: um aparelho da rede “Empresa” trocou de AP várias vezes em poucos segundos. Pode ser ataque de desassociação ou de gêmeo malvado.',
+           ['Abra Eventos: as trocas de AP (ROAM) vão de um AP do inventário para outro AP do inventário?',
+            'Há desconexões forçadas (DEAUTH) ou algum AP fora do inventário? Veja também se o aparelho está andando pelo mapa.',
+            'É o Cel-Marcos atravessando as salas: trocar de AP ao andar é o roaming normal. Sem AP novo e sem deauth, não há ataque.'],
+           _fp_roam_setup, _intact('mover'),
+           dict(what='O Cel-Marcos é o celular de um vendedor que atravessou o andar. Ao andar, ele se afasta de um AP e se aproxima de outro, e troca quando o novo fica 6 dB mais forte: é o <b>roaming</b>. Várias trocas seguidas parecem ataque num painel de alertas, mas são o funcionamento normal da rede.',
+                signs='As trocas seguem o caminho do aparelho, vão sempre de um AP do inventário para outro, e não há deauth nem AP desconhecido.',
+                fix='Nenhuma ação: registrar o alerta como falso positivo. Mexer em algo só derrubaria o Wi‑Fi de um funcionário.',
+                prevent='Ajustar o sensor para tratar roaming entre APs do inventário como normal e alertar só em troca para um AP desconhecido ou em rajada de deauth.'),
+           diag='falso_positivo', benign=True, kind='false_positive'),
+    Attack('fp_micro', 'Falso positivo: micro-ondas da copa no almoço', 2,
+           'O sensor de espectro detectou uma fonte de interferência pulsada em 2,4 GHz perto da Sala B, e o Wi‑Fi dos notebooks de lá oscila.',
+           ['Localize a fonte no mapa e procure-a no inventário. Ela consta lá?',
+            'Veja o item “Micro-ondas da Copa” no inventário: para que serve e em que horário é usado?',
+            'É um equipamento da empresa em uso normal, no horário do almoço, e nenhum aparelho estranho apareceu. A assinatura é a de um jammer, mas a causa é inocente.'],
+           _fp_micro_setup, _intact('micro'),
+           dict(what='O micro-ondas da copa, um equipamento da empresa, foi ligado na hora do almoço. Ele emite ruído em 2,4 GHz em pulsos de 60 Hz e não escuta o canal, exatamente como um jammer, mas aqui não há intenção: é só o uso do dia a dia.',
+                signs='Mesma assinatura de uma interferência deliberada, porém a fonte está no inventário, no lugar esperado e no horário de uso, e some quando ele desliga.',
+                fix='Nenhuma remoção. Se incomodar, migrar os aparelhos da Sala B para 5 GHz ou afastar o AP da copa.',
+                prevent='Serviços críticos em 5 GHz e APs longe de fontes de ruído como a copa.'),
+           diag='falso_positivo', benign=True, kind='false_positive'),
+    Attack('fp_ap', 'Falso positivo: AP novo aprovado pela TI', 2,
+           'O sensor de rádio alertou: apareceu um AP novo anunciando a rede “Empresa” e um notebook já trocou para ele. Parece um gêmeo malvado.',
+           ['Veja a aba Eventos e selecione o AP novo: ele usa a mesma segurança da rede e está ligado ao Switch?',
+            'Leia o inventário até o fim, inclusive a seção “Mudanças aprovadas hoje”.',
+            'O AP coincide com a instalação aprovada (nome, rede, canal, segurança e cabo no Switch). Não é ataque: não remova nada.'],
+           _fp_ap_setup, _intact('approved'),
+           dict(what='A TI instalou o AP-Copa numa mudança aprovada: mesma rede, mesma segurança, ligado ao switch da empresa. O sensor viu um AP novo e alertou, e o notebook trocou para ele só porque está mais perto. Quem apareceu na planta foi o técnico contratado para a instalação.',
+                signs='Nome, canal, segurança e cabo batem com uma mudança aprovada no inventário; o AP tem saída pela rede da empresa e nenhum deauth acompanha o alerta.',
+                fix='Nenhuma ação: documentar como falso positivo. Remover o AP derrubaria o Wi‑Fi de quem está legitimamente nele.',
+                prevent='Ligar o calendário de mudanças ao sensor de rádio (lista de APs autorizados) para que instalações aprovadas não gerem alerta.'),
+           diag='falso_positivo', benign=True, kind='false_positive'),
+    Attack('cfg_power', 'Falha de configuração: potência do AP muito baixa', 1,
+           'Os aparelhos de uma das salas estão com sinal fraco: poucas barras, Wi‑Fi lento e só funciona perto do AP. Ninguém lembra de ter mexido em nada.',
+           ['Descubra qual AP atende os aparelhos com sinal fraco (propriedades do aparelho: associado a, sinal recebido).',
+            'Compare as propriedades desse AP com o inventário. A potência de transmissão confere?',
+            'A potência está muito abaixo da prevista. Ninguém atacou: foi um ajuste errado. Devolva o valor do inventário.'],
+           _cfg_power_setup, _cfg_power_done,
+           dict(what='Alguém da equipe baixou a potência de transmissão do AP para 2 dBm, talvez ao testar outra coisa, e esqueceu de voltar. O sinal cai muito com a distância e a taxa dos aparelhos despenca. Não há atacante: a causa é uma mudança de configuração.',
+                signs='Nenhum aparelho novo, nenhum deauth, nenhum AP fora do inventário: a única diferença é uma propriedade do AP em relação ao inventário.',
+                fix='Voltar a potência do AP ao valor do inventário (20 dBm).',
+                prevent='Controle de mudanças, comparação automática da configuração com o padrão e alerta quando um AP foge dele.'),
+           diag='misconfig', kind='misconfig'),
+    Attack('cfg_channel', 'Falha de configuração: dois APs no mesmo canal', 2,
+           'O Wi‑Fi de duas salas ficou lento nos horários de pico, embora o sinal esteja ótimo. Os testes de velocidade pioram quando as duas salas estão cheias.',
+           ['Compare o canal de cada AP no mapa e nas propriedades com os do inventário.',
+            'Dois APs vizinhos usam o mesmo canal: eles se escutam e dividem o mesmo tempo de ar.',
+            'Ninguém atacou: um canal foi repetido por engano. Devolva o AP ao canal do inventário, sem sobreposição (1, 6 ou 11).'],
+           _cfg_channel_setup, _cfg_channel_done,
+           dict(what='O canal de um AP foi trocado por engano e ficou igual ao do vizinho. Os dois se escutam, então esperam a vez um do outro e as duas células passam a dividir o mesmo tempo de ar. O sinal continua ótimo, mas a vazão cai.',
+                signs='Sinal bom e Wi‑Fi lento; dois APs com o mesmo canal que não é o do inventário; nenhum aparelho estranho.',
+                fix='Devolver o AP ao canal do inventário, ou outro sem sobreposição com os vizinhos.',
+                prevent='Gerenciamento central de rádio (canais automáticos) e alerta de canais repetidos entre APs que se escutam.'),
+           diag='misconfig', kind='misconfig'),
+    Attack('cfg_sec', 'Falha de configuração: AP com segurança diferente', 3,
+           'Os notebooks de uma sala não conseguem usar o AP dela: conectam só num AP distante e o Wi‑Fi cai quando eles andam por ali.',
+           ['Abra as propriedades de um desses notebooks: ele recusou algum AP? Qual foi o motivo?',
+            'O motivo é diferença de segurança em relação à rede salva. Compare a segurança de cada AP com o inventário.',
+            'Um AP da empresa está com segurança diferente dos outros (aberta em vez de WPA2). Ninguém atacou: restaure a configuração.'],
+           _cfg_sec_setup, _cfg_sec_done,
+           dict(what='Um AP da empresa ficou com a rede aberta, talvez após um teste. Como a rede salva nos aparelhos é WPA2, eles recusam esse AP por diferença de segurança e perdem o AP da própria sala. Se o aceitassem, estariam numa rede sem senha.',
+                signs='Aparelhos que recusam um AP por “segurança diferente da rede salva”; um AP com segurança diferente dos demais e do inventário; nenhum aparelho estranho.',
+                fix='Restaurar a segurança do AP para a do inventário (WPA2).',
+                prevent='Modelo de configuração padrão para todos os APs e alerta quando a segurança de um AP diverge do conjunto.'),
+           diag='misconfig', kind='misconfig'),
+]
 BY_ID = {a.id: a for a in ATTACKS}
+DIAGNOSES = [(a.id, a.name) for a in ATTACKS if a.kind == 'attack'] + [
+    ('falso_positivo', 'Falso positivo: atividade legítima que parece ataque'),
+    ('misconfig', 'Falha de configuração: ninguém atacou, algo foi mal ajustado')]

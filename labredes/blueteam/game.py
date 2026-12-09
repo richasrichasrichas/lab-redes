@@ -3,7 +3,7 @@ import random
 import time
 
 from ..model import ap_on
-from .attacks import ATTACKS, BY_ID
+from .attacks import ATTACKS, BY_ID, DIAGNOSES
 from .topology import LEVELS, build_office
 
 PAR = {1: 240, 2: 200, 3: 160}          # segundos de relógio para a nota máxima de rapidez
@@ -58,7 +58,7 @@ class BlueTeam:
         if self.state == 'waiting' and lab.S.t >= self.t_attack:
             self._activate()
         elif self.state == 'active' and not lab.dirty:
-            if self.diagnosed and self.contained():
+            if self.diagnosed and (self.contained() or self.damaged()):
                 self.finish()
 
     def _activate(self):
@@ -81,9 +81,13 @@ class BlueTeam:
     def contained(self):
         return self.state in ('active', 'done') and self.service_ok() and bool(self.attack.mitigated(self.lab, self.ctx))
 
+    def damaged(self):
+        """Falso positivo em que o jogador mexeu no inocente: não há mais o que esperar da rodada."""
+        return self.attack.benign and self.service_ok() and not self.attack.mitigated(self.lab, self.ctx)
+
     def collateral(self):
         lab, n = self.lab, 0
-        for i in self.ctx['infra'] + self.ctx['clients'] + self.ctx['guest_clients'] + self.legit_aps():
+        for i in self.ctx['infra'] + self.ctx['clients'] + self.ctx['guest_clients'] + self.legit_aps() + self.ctx['benign']:
             d = lab.by_id(i)
             n += d is None or (d.kind == 'ap' and not ap_on(d))
         return n
@@ -91,16 +95,16 @@ class BlueTeam:
     # ---------- ações do jogador ----------
     def options(self):
         """Alternativas do diagnóstico, sempre na mesma ordem para a rodada."""
-        opts = [(a.id, a.name) for a in ATTACKS]
+        opts = list(DIAGNOSES)
         random.Random(self.seed).shuffle(opts)
         return opts
 
     def answer(self, attack_id):
         if self.state != 'active':
             return None
-        if attack_id == self.attack.id:
+        if attack_id == self.attack.diag:
             self.diagnosed = True
-            self.say('good', 'Diagnóstico correto: ' + self.attack.name + '.' + ('' if self.contained() else ' Agora contenha a ameaça na planta.'))
+            self.say('good', 'Diagnóstico correto: ' + dict(DIAGNOSES)[attack_id] + '.' + ('' if self.contained() else ' Agora resolva o problema na planta.'))
             if self.contained() and not self.lab.dirty:
                 self.finish()
             return True
@@ -136,7 +140,8 @@ class BlueTeam:
         self.result = dict(total=total, grade=grade, diag=diag, contain=cont, speed=speed, harden=10 if hard else 0,
                            harden_text=self.attack.harden_text, harden_available=bool(self.attack.harden), hints=self.hints_used,
                            wrong=self.wrong, collateral=coll, penalty=pen, elapsed=round(elapsed), gave_up=gave_up,
-                           contained=contained, attack=self.attack.name, npc=self.ctx.get('npc_name', 'Mallory'),
+                           contained=contained, attack=self.attack.name, npc=self.ctx.get('npc_name', 'Mallory'), kind=self.attack.kind,
+                           damaged=self.damaged(),
                            report=self.attack.report)
         self.done_wall = now
         self.state = 'done'

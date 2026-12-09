@@ -47,11 +47,11 @@ def build_office(lab, rng, level):
         ap = lab.add_dev('ap', (x0 + x1) / 2, 19, name=nm, ch=ch, ssid=CORP, sec='wpa2', pmf=False)
         lab.add_cable(sw.id, ap.id)
         ctx['aps'].append(ap.id)
-        inv.append(('Pontos de acesso', f'{nm} — rede “{CORP}”, 2,4 GHz canal {ch}, WPA2, ligado ao Switch'))
+        inv.append(('Pontos de acesso', f'{nm} — rede “{CORP}”, 2,4 GHz canal {ch}, WPA2, potência {ap.txp} dBm, ligado ao Switch'))
     g = lab.add_dev('ap', 8, 31, name='AP-Convidados', band='5', ch=36, ssid=GUEST, sec='open')
     lab.add_cable(sw.id, g.id)
     ctx['guest_ap'] = g.id
-    inv.append(('Pontos de acesso', f'AP-Convidados — rede “{GUEST}”, 5 GHz canal 36, aberta, ligado ao Switch'))
+    inv.append(('Pontos de acesso', f'AP-Convidados — rede “{GUEST}”, 5 GHz canal 36, aberta, potência {g.txp} dBm, ligado ao Switch'))
 
     pool = list(NAMES)
     rng.shuffle(pool)
@@ -68,4 +68,13 @@ def build_office(lab, rng, level):
         c = lab.add_dev('phone', x, y, name=f'Cel-Visita-{i + 1}', ssid=GUEST, load='light', dir='both')
         ctx['guest_clients'].append(c.id)
         inv.append(('Aparelhos de convidados', f'{c.name} — Recepção, rede “{GUEST}”'))
+
+    # dois inocentes sempre presentes: sem eles, a existência deles já denunciaria o tipo da rodada
+    x0, x1 = rooms[0][1], rooms[0][2]
+    mv = lab.add_dev('walker', x0 + 10, 14, name='Cel-Marcos', ssid=CORP, load='light', dir='both', route=[], mspeed=0)
+    inv.append(('Aparelhos da equipe', f'Cel-Marcos — vendedor, circula pelo andar, rede “{CORP}”'))
+    mw = lab.add_dev('microwave', 54, 31, name='Micro-ondas da Copa', on=False)
+    inv.append(('Equipamentos da copa', 'Micro-ondas da Copa — equipamento da empresa, usado no horário do almoço'))
+    inv.append(('Mudanças aprovadas hoje', f'Instalação do AP-Copa pela TI — rede “{CORP}”, 5 GHz canal 149, WPA2, ligado ao Switch (janela das 11h às 17h)'))
+    ctx.update(mover=mv.id, micro=mw.id, benign=[mv.id, mw.id])
     return ctx
