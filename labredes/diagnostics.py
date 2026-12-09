@@ -36,7 +36,7 @@ class DiagnosticsMixin:
                 ab, ba = lp(a, b), lp(b, a)
                 if ab < PD and ba < PD:
                     walls = []
-                    self.wall_loss(a.x, a.y, b.x, b.y, self.spec(a)['band'], walls)
+                    self.wall_loss(a.x, a.y, b.x, b.y, self.spec(a)['band'], walls, {self.dev_lv(a), self.dev_lv(b)})
                     wtxt = f" ({', '.join(MATS[w['mat']]['name'].lower() for w in walls)} no caminho)" if walls else ''
                     rts = 'o RTS/CTS está ligado nos dois, o que reduz o prejuízo.' if a.rts and b.rts else 'ligue o RTS/CTS nos dois para reduzir colisões.'
                     out.append(('bad', f'Nó oculto: {a.name} e {b.name}', f'Os dois falam com {self.by_id(self.ASSOC[a.id]).name}, mas um recebe o outro com só {dBm(max(ab, ba))}, abaixo dos {dBm(PD)} da detecção de portadora{wtxt}. O CSMA/CA não funciona entre eles: {rts}'))
@@ -57,7 +57,7 @@ class DiagnosticsMixin:
             if not m.on:
                 continue
             sm = self.spec(m)
-            hit = [d for d in self.devs if (is_ap(d) or is_client(d)) and self.spec(d) and ov(sm, self.spec(d)) > 0.01 and self.rx_at(m, sm, d.x, d.y) + todB(ov(sm, self.spec(d))) > -85]
+            hit = [d for d in self.devs if (is_ap(d) or is_client(d)) and self.spec(d) and ov(sm, self.spec(d)) > 0.01 and self.rx_at(m, sm, d.x, d.y, d) + todB(ov(sm, self.spec(d))) > -85]
             if hit:
                 out.append(('bad', f'{m.name} interferindo', f"Ele não segue o CSMA/CA: liga e desliga 60 vezes por segundo em torno de 2,45 GHz. Atinge {', '.join(d.name for d in hit)}. Nos canais 1 a 3 o efeito cai muito, e em 5 GHz some."))
         for r in [a for a in APS if is_rogue(a)]:
@@ -89,7 +89,7 @@ class DiagnosticsMixin:
                         out.append(('ok', f'{a.name} está protegido contra deauth', f"Com PMF{' (obrigatório no WPA3)' if sec_of(a) == 'wpa3' else ''}, os quadros de desassociação são autenticados e os aparelhos descartam os forjados."))
                     else:
                         out.append(('bad', f'{a.name} aceita deauth forjado', f'Sem PMF, qualquer um pode mandar um quadro de "desconecte" fingindo ser o AP. {r.name} usa isso para derrubar os aparelhos e pegá-los na reconexão. Ative o PMF ou use WPA3.'))
-            heard = [(a, self.rx_at(r, self.spec(r), a.x, a.y)) for a in official]
+            heard = [(a, self.rx_at(r, self.spec(r), a.x, a.y, a)) for a in official]
             heard = [(a, v) for a, v in heard if v >= PD]
             if heard:
                 out.append(('ok', 'Detecção pelo rádio (WIDS)', '; '.join(f'{a.name} ouve {r.name} com {dBm(v)}' for a, v in heard) + f".{' '}Varrendo os canais, um sistema de detecção compara o endereço MAC (BSSID) com a lista de APs autorizados e acusa o intruso{', mesmo com o mesmo nome de rede' if twins else ''}."))

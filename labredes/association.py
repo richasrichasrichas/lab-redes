@@ -15,6 +15,7 @@ class AssociationMixin:
 
     def rebuild(self, moved=None):
         self.dirty = False
+        self._ob = None                              # obstáculos podem ter sido editados
         S = self.S
         if moved:
             for i in moved:
@@ -36,7 +37,7 @@ class AssociationMixin:
             for a in APS:
                 if self.refuse(c, a):
                     continue
-                p = self.rx_at(a, self.spec(a), c.x, c.y)
+                p = self.rx_at(a, self.spec(a), c.x, c.y, c)
                 if p > bp:
                     bp, best = p, a
                 if a.id == prev.get(c.id):
@@ -45,7 +46,7 @@ class AssociationMixin:
             atk = None
             if cur and not cur.rogue:
                 for r in APS:
-                    if r.rogue and r.deauth and ssid_of(r) == ssid_of(c) and self.rx_at(r, dict(band=cur.band, fc=fc_of(cur.band, cur.ch)), c.x, c.y) >= PD:
+                    if r.rogue and r.deauth and ssid_of(r) == ssid_of(c) and self.rx_at(r, dict(band=cur.band, fc=fc_of(cur.band, cur.ch)), c.x, c.y, c) >= PD:
                         atk = r
                         break
             if atk:
@@ -83,7 +84,7 @@ class AssociationMixin:
                 if i == j:
                     continue
                 b = self.by_id(self.RIDS[j])
-                lp[j] = self.rx_at(a, sa, b.x, b.y)
+                lp[j] = self.rx_at(a, sa, b.x, b.y, b)
                 li[j] = mw(lp[j]) * ov(sa, self.SPEC[j])
                 sm[j] = 1 if same_ch(sa, self.SPEC[j]) else 0
         self.LP, self.LI, self.SAME = LP, LI, SAME

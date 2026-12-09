@@ -7,6 +7,7 @@ import time
 from .constants import *
 from .util import *
 from .model import *
+from .levels import RX_H
 
 
 def seg_x(ax, ay, bx, by, cx, cy, dx, dy):
@@ -48,11 +49,13 @@ def ch_name(d):
 class PropagationMixin:
     """Potência recebida, espectro de cada rádio e taxa possível."""
 
-    def wall_loss(self, ax, ay, bx, by, band, lst=None):
+    def wall_loss(self, ax, ay, bx, by, band, lst=None, lvs=None):
+        """Perda das paredes (em planta) dos níveis `lvs` (padrão: o nível em exibição)."""
         L = 0
         key = 'l5' if band == '5' else 'l24'
+        lvs = lvs or {self.M['lv']}
         for w in self.M['walls']:
-            if seg_x(ax, ay, bx, by, w['x1'], w['y1'], w['x2'], w['y2']):
+            if w.get('lv', 0) in lvs and seg_x(ax, ay, bx, by, w['x1'], w['y1'], w['x2'], w['y2']):
                 L += wall_db(w, key)
                 if lst is not None:
                     lst.append(w)
@@ -61,9 +64,24 @@ class PropagationMixin:
     def path_loss(self, d, f):
         return 20 * math.log10(f) - 27.55 + 10 * self.M['env']['n'] * math.log10(max(d, 1))
 
-    def rx_at(self, tx, sp, x, y):
-        d = math.hypot(tx.x - x, tx.y - y)
-        return tx.txp - self.path_loss(d, sp['fc']) - self.wall_loss(tx.x, tx.y, x, y, sp['band'])
+    def link_loss(self, tx, sp, x, y, blv, bz):
+        """Perda (dB) de `tx` até o ponto (x, y) do nível `blv` na altura absoluta `bz`: 3D, paredes, lajes e obstáculos."""
+        la, az = self.dev_lv(tx), self.dev_z(tx)
+        lvs = {la, blv}
+        d = math.sqrt((tx.x - x) ** 2 + (tx.y - y) ** 2 + (az - bz) ** 2)
+        L = self.path_loss(d, sp['fc']) + self.wall_loss(tx.x, tx.y, x, y, sp['band'], None, lvs)
+        if la != blv:
+            L += self.slab_db(la, blv, 'l5' if sp['band'] == '5' else 'l24')
+        return L + self.obst_loss(tx.x, tx.y, az, x, y, bz, lvs, sp['band'])
+
+    def rx_at(self, tx, sp, x, y, rd=None):
+        """Potência de `tx` no ponto (x, y). `rd` é o aparelho que recebe; sem ele, o ponto está no nível em exibição, a 1 m do piso."""
+        if rd is not None:
+            blv, bz = self.dev_lv(rd), self.dev_z(rd)
+        else:
+            blv = self.M['lv']
+            bz = self.lz(blv) + RX_H
+        return tx.txp - self.link_loss(tx, sp, x, y, blv, bz)
 
     def spec(self, d):
         if not d:

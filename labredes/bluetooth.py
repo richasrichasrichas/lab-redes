@@ -29,7 +29,7 @@ class BluetoothMixin:
             for k in ALL79:
                 for w in wifi:
                     sp = self.spec(w)
-                    if abs(2402 + k - sp['fc']) <= 11 and self.rx_at(w, sp, b.x, b.y) >= -80:
+                    if abs(2402 + k - sp['fc']) <= 11 and self.rx_at(w, sp, b.x, b.y, b) >= -80:
                         bad.add(k)
                         break
             allowed = [k for k in ALL79 if k not in bad]

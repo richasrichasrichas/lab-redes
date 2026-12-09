@@ -1,6 +1,7 @@
 """Classe Lab: junta os módulos de característica."""
 from .constants import *
-from .model import PlantMixin
+from .model import PlantMixin, blank_plan
+from .levels import LevelsMixin
 from .propagation import PropagationMixin
 from .security import SecurityMixin
 from .heatmap import HeatmapMixin
@@ -18,10 +19,10 @@ from .microwave import MicrowaveMixin
 from .traffic import TrafficMixin
 
 
-class Lab(PlantMixin, PropagationMixin, SecurityMixin, HeatmapMixin, AssociationMixin, AirspaceMixin,
+class Lab(PlantMixin, LevelsMixin, PropagationMixin, SecurityMixin, HeatmapMixin, AssociationMixin, AirspaceMixin,
           MacMixin, EventsMixin, MobilityMixin, PduMixin, DiagnosticsMixin, TimeTravelMixin, BluetoothMixin, MicrowaveMixin, TrafficMixin, EngineMixin):
     def __init__(self):
-        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1, under=None)
+        self.M = blank_plan()
         self._dm = {}
         self.S = None
         self.ASSOC, self.DEAUTH = {}, {}
@@ -29,6 +30,8 @@ class Lab(PlantMixin, PropagationMixin, SecurityMixin, HeatmapMixin, Association
         self.RIDS, self.IDX, self.LP, self.LI, self.SAME, self.SPEC = [], {}, [], [], [], []
         self.CLIENTS, self.APS = [], []
         self.GRIDS, self.MASKS = {}, {}
+        self._ob = None
+        self._lvm = {l['id']: l for l in self.M['levels']}
         self.DIAG = []
         self.dirty = self.heat_dirty = True
         self.diag_dirty = self.log_dirty = self.pdu_dirty = True

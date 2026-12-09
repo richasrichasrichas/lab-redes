@@ -129,7 +129,7 @@ def _rogue_off(lab, ctx):
 def _jam_hits(lab, m):
     sm = lab.spec(m)
     return [d for d in lab.devs if not d.npc and (is_ap(d) or is_client(d)) and lab.spec(d) and ov(sm, lab.spec(d)) > .01
-            and lab.rx_at(m, sm, d.x, d.y) > -78]
+            and lab.rx_at(m, sm, d.x, d.y, d) > -78]
 
 
 def _jam_setup(lab, rng, ctx):

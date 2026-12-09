@@ -191,12 +191,12 @@ except fr.RenderError:
 # ---------------------------------------------------------------- a planta de fundo vai e volta no JSON
 lab = Lab(); lab.load(lambda L: None)
 under = dict(png=fr.to_b64(la), x=1.5, y=2.0, w=42.0, h=25.0, opacity=.4, visible=True, name='p.pdf')
-lab.M['under'] = under
+lab.M['under']['0'] = under
 lab2 = Lab(); lab2.load(None, json.loads(json.dumps(lab.to_json())))
-assert lab2.M['under'] == under
+assert lab2.M['under'] == {'0': under}
 old = lab.to_json(); old.pop('under'); lab3 = Lab(); lab3.load(None, old)                    # planta antiga, sem fundo
-assert lab3.M['under'] is None
-lab.load(lambda L: None); assert lab.M['under'] is None                                   # trocar de planta limpa o fundo
+assert lab3.M['under'] == {}
+lab.load(lambda L: None); assert lab.M['under'] == {}                                   # trocar de planta limpa o fundo
 
 # ---------------------------------------------------------------- interface: diálogo e janela principal
 from ui import theme, themes
@@ -216,11 +216,11 @@ d._import(); res = d.result_data
 assert len(res['walls']) == 9 and res['under']['name'] == 'e-stray.dxf' and not res['replace_walls']
 n = len(lab.M['walls']); before = w.plan.grab().toImage()
 w.apply_floorplan(res); app.processEvents()
-assert len(lab.M['walls']) == n + 9 and lab.M['under'] and w.under_chk.isVisibleTo(w)
+assert len(lab.M['walls']) == n + 9 and lab.M['under']['0'] and w.under_chk.isVisibleTo(w)
 assert w.plan.grab().toImage() != before                                                        # o fundo realmente foi desenhado
-w.under_chk.setChecked(False); assert lab.M['under']['visible'] is False
-w.under_chk.setChecked(True); w.under_op.setValue(100); assert lab.M['under']['opacity'] == 1.0
-w.remove_underlay(); assert lab.M['under'] is None and not w.under_chk.isVisibleTo(w)
+w.under_chk.setChecked(False); assert lab.M['under']['0']['visible'] is False
+w.under_chk.setChecked(True); w.under_op.setValue(100); assert lab.M['under']['0']['opacity'] == 1.0
+w.remove_underlay(); assert lab.M['under'] == {} and not w.under_chk.isVisibleTo(w)
 
 d = FloorplanDialog(w, existing_walls=0)
 assert d.load_path(pdf_path) and d.kind == 'pdf' and d.plan is None and not d.layers.isVisibleTo(d)

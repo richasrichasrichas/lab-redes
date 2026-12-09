@@ -57,8 +57,9 @@ class EngineMixin:
                 self.pdu_forward(m['p'])
 
     def load(self, builder=None, data=None):
-        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1, under=None)
+        self.M = blank_plan()
         self._dm = {}
+        self._levels_changed()
         library.apply(None)                            # cada planta começa com os materiais padrão (a salva traz os seus)
         if data:
             self.from_json(data)

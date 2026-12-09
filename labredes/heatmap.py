@@ -8,6 +8,7 @@ from .constants import *
 from .util import *
 from .model import *
 from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
+from .levels import RX_H, seg_prism
 
 
 def ramp_color(stops, v):
@@ -71,11 +72,19 @@ class HeatmapMixin:
         sp = dict(band='2.4', fc=2450) if d.kind == 'microwave' else self.spec(d)
         g = [-INF] * (GX * GY)
         if sp:
-            walls = [(w['x1'], w['y1'], w['x2'], w['y2'], wall_db(w, 'l5' if sp['band'] == '5' else 'l24')) for w in self.M['walls']]
+            key = 'l5' if sp['band'] == '5' else 'l24'
+            la, lv = self.dev_lv(d), self.M['lv']                 # o mapa é o plano do nível em exibição, a 1 m do piso
+            lvs = {la, lv}
+            walls = [(w['x1'], w['y1'], w['x2'], w['y2'], wall_db(w, key)) for w in self.M['walls'] if w.get('lv', 0) in lvs]
             base = 20 * math.log10(sp['fc']) - 27.55
             k10 = 10 * self.M['env']['n']
             tx_, ty_, txp = d.x, d.y, d.txp
-            log10, hypot, atan2 = math.log10, math.hypot, math.atan2
+            az, bz = self.dev_z(d), self.lz(lv) + RX_H
+            dz2 = (az - bz) ** 2
+            flat = txp - (self.slab_db(la, lv, key) if la != lv else 0)
+            obs = [e for e in self.obst_list() if e[0] in lvs] if self.M['obst'] else []
+            oi = 9 if sp['band'] == '5' else 8
+            log10, sqrt, atan2 = math.log10, math.sqrt, math.atan2
             buckets = wall_buckets(tx_, ty_, walls)       # só testa as paredes que estão na direção da célula
             k_ang = ANG_BINS / (2 * math.pi)
             for j in range(GY):
@@ -86,8 +95,12 @@ class HeatmapMixin:
                     for (x1, y1, x2, y2, l) in buckets[int((atan2(y - ty_, x - tx_) + math.pi) * k_ang) % ANG_BINS]:
                         if seg_x(tx_, ty_, x, y, x1, y1, x2, y2):
                             loss += l
-                    dd = hypot(tx_ - x, ty_ - y)
-                    g[j * GX + i] = txp - (base + k10 * log10(dd if dd > 1 else 1)) - loss
+                    dd = sqrt((tx_ - x) ** 2 + (ty_ - y) ** 2 + dz2)
+                    for e in obs:                                  # forros, dutos, tubulações, vigas
+                        if min(tx_, x) <= e[3] and max(tx_, x) >= e[1] and min(ty_, y) <= e[4] and max(ty_, y) >= e[2] \
+                                and seg_prism(tx_, ty_, az, x, y, bz, e[5], e[6], e[7]):
+                            loss += e[oi]
+                    g[j * GX + i] = flat - (base + k10 * log10(dd if dd > 1 else 1)) - loss
         self.GRIDS[d.id] = g
         return g
 
@@ -164,8 +177,10 @@ class HeatmapMixin:
         for m in self.devs:
             if is_noise(m) and m.on:
                 I += mw(self.rx_at(m, self.spec(m), x, y)) * ov(self.spec(m), sb)
-        walls = []
-        self.wall_loss(best.x, best.y, x, y, sb['band'], walls)
+        walls, obs = [], []
+        lva, lvb = self.dev_lv(best), self.M['lv']
+        self.wall_loss(best.x, best.y, x, y, sb['band'], walls, {lva, lvb})
         key = 'l5' if sb['band'] == '5' else 'l24'
-        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(I), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(wall_db(w, key) for w in walls))
+        extra = (self.slab_db(lva, lvb, key) if lva != lvb else 0) + self.obst_loss(best.x, best.y, self.dev_z(best), x, y, self.lz(lvb) + RX_H, {lva, lvb}, sb['band'], obs)
+        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(I), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(wall_db(w, key) for w in walls) + extra, nobst=len(obs), lv=lva)
 

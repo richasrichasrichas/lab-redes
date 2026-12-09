@@ -5,6 +5,7 @@ import random
 import time
 
 from . import library
+from .levels import blank_level, clean_levels
 from .constants import *
 from .util import *
 from .model import *
@@ -79,6 +80,11 @@ ap_on = lambda a: is_ap(a) and a.on is not False
 has_pmf = lambda a: sec_of(a) == 'wpa3' or bool(a.pmf)
 
 
+def blank_plan():
+    """Planta vazia: um nível (térreo), sem nada dentro."""
+    return dict(devs=[], walls=[], cables=[], obst=[], env={'n': 3}, seq=1, under={}, levels=[blank_level()], lv=0)
+
+
 def defaults(kind):
     k = KINDS[kind]
     r = k.get('role')
@@ -114,6 +120,7 @@ class PlantMixin:
 
     def add_dev(self, kind, x, y, **o):
         props = defaults(kind)
+        props['lv'] = self.M['lv']                      # nasce no nível em exibição
         props.update(o)
         name = props.pop('name', None) or self.auto_name(kind)
         d = Dev(self.M['seq'], kind, x, y, name, **props)
@@ -122,8 +129,8 @@ class PlantMixin:
         self._dm[d.id] = d
         return d
 
-    def add_wall(self, x1, y1, x2, y2, mat, fill=None):
-        w = dict(id=self.M['seq'], x1=x1, y1=y1, x2=x2, y2=y2, mat=mat)
+    def add_wall(self, x1, y1, x2, y2, mat, fill=None, lv=None):
+        w = dict(id=self.M['seq'], x1=x1, y1=y1, x2=x2, y2=y2, mat=mat, lv=self.M['lv'] if lv is None else lv)
         if fill and fill != 'none':
             w['fill'] = fill
         self.M['seq'] += 1
@@ -154,13 +161,16 @@ class PlantMixin:
                     t.rx.pop(id, None)
         elif kind == 'wall':
             M['walls'] = [w for w in M['walls'] if w['id'] != id]
+        elif kind == 'obst':
+            M['obst'] = [o for o in M['obst'] if o['id'] != id]
+            self._ob = None
         elif kind == 'cable':
             M['cables'] = [c for c in M['cables'] if c['id'] != id]
         self.dirty = True
 
     def to_json(self):
         M = self.M
-        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'], under=M.get('under'),
+        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'], under=M.get('under') or None, obst=M['obst'], levels=M['levels'], lv=M['lv'],
                     lib=None if library.is_default(library.current()) else library.current())
 
     def set_library(self, lib):
@@ -181,9 +191,16 @@ class PlantMixin:
             o = dict(o)
             devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
         under = data.get('under')
-        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1),
-                      under=dict(under) if isinstance(under, dict) and under.get('png') else None)       # planta de fundo importada
+        if isinstance(under, dict) and under.get('png'):          # formato antigo: um só fundo, no térreo
+            under = {'0': under}
+        levels = clean_levels(data.get('levels'))
+        ids = {l['id'] for l in levels}
+        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), obst=[o for o in data.get('obst', []) if isinstance(o, dict)],
+                      env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1), levels=levels,
+                      lv=data.get('lv') if data.get('lv') in ids else levels[0]['id'],
+                      under={str(k): dict(v) for k, v in under.items() if isinstance(v, dict) and v.get('png')} if isinstance(under, dict) else {})     # plantas de fundo, uma por nível
         for w in self.M['walls']:
             if w['mat'] not in library.MATS:
                 w['mat'] = library.default_type()
         self._reindex()
+        self._levels_changed()
