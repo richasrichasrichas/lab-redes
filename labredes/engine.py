@@ -1,0 +1,95 @@
+"""Motor: passo de 1 µs, carga de cenários e laço em tempo real."""
+import copy
+import math
+import random
+import time
+
+from .constants import *
+from .util import *
+from .model import *
+from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
+
+
+class EngineMixin:
+    """Orquestra os módulos a cada microssegundo."""
+
+    def reset_sim(self):
+        S = Sim()
+        S.t, S.air, S.st, S.hist, S.log = 0, [], {}, [], []
+        S.txid, S.uid, S.pdus, S.wmoves, S.ev, S.t0stat = 1, 1, [], [], 0, 0
+        S.ch, S.pduSeq, S.mov = {}, 1, {}
+        self.S = S
+        self.refresh_busy()
+
+    def st(self, id):
+        s = self.S.st.get(id)
+        if s is None:
+            s = self.S.st[id] = St(id)
+        return s
+
+    def step(self):
+        S = self.S
+        S.t += 1
+        t = S.t
+        if S.air:
+            for tx in [x for x in S.air if x.t1 <= t]:
+                self.end_tx(tx)
+        self.gen_traffic()
+        for d in self.M['devs']:
+            role = KINDS[d.kind].get('role')
+            if not role:
+                continue
+            if role == 'bt':
+                self.bt_step(d)
+                continue
+            if role == 'noise':
+                self.noise_step(d)
+                continue
+            self.tick(self.st(d.id), d)
+        if not self.move_screen and t % 20000 == 0:
+            self.move_all(0.02)
+        self.deauth_tick()
+        if S.wmoves:
+            for m in [m for m in S.wmoves if t >= m['t1']]:
+                S.wmoves.remove(m)
+                m['p'].at = m['to']
+                self.pdu_forward(m['p'])
+
+    def load(self, builder=None, data=None):
+        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1)
+        self._dm = {}
+        if data:
+            self.from_json(data)
+        elif builder:
+            builder(self)
+        self.ASSOC = {}
+        self.flashes = []
+        self.clear_snaps()
+        self.S = None
+        self.reset_sim()
+        self.rebuild()
+        self.reset_sim()
+        self.rebuild()
+        self.take_snap()
+
+    def advance_real(self, dt, now):
+        """Avança a simulação `dt` segundos de relógio. `now` em segundos (monotônico)."""
+        if self.dirty:
+            self.rebuild()
+        if not (self.running and self.S):
+            return
+        self.acc += self.speed * dt
+        n = int(self.acc)
+        self.acc -= n
+        MAX = 25000
+        self.slow_flag = n > MAX
+        if n > MAX:
+            n, self.acc = MAX, 0
+        for _ in range(n):
+            self.step()
+        if self.move_screen:
+            self.move_all(dt)
+        S = self.S
+        if (S.ev != self.last_snap_ev and now - self.last_snap_real >= (0 if self.speed <= 5000 else 0.150)) or now - self.last_snap_real > 0.7:
+            self.take_snap()
+            self.last_snap_real = now
