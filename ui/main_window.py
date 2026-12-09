@@ -17,13 +17,14 @@ import json
 from netprobe.to_simulation import build as build_net, describe
 from .net_worker import NetWorker
 from .netprobe_dialog import NetProbeDialog
+from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
 from .resources import resource_path
 from .plan_view import PlanView
 from .ramp_legend import RampLegend
 from .session import Session
 from .side_panel import SidePanel
-from .theme import C
+from .theme import C, bind_css, bind_text
 from .time_bar import TimeBar
 from .timeline_view import TimelineView
 
@@ -93,7 +94,7 @@ class MainWindow(QMainWindow):
         self.hint.hide()
         self.probe = QLabel(PROBE_IDLE)
         self.probe.setTextFormat(Qt.TextFormat.RichText)
-        self.probe.setStyleSheet(f'color:{C.mute};')
+        bind_css(self.probe, lambda: f'color:{C.mute};')
         lv.addWidget(self.probe)
         row = QHBoxLayout()
         row.addWidget(QLabel('<b>Mapa</b>'))
@@ -112,15 +113,16 @@ class MainWindow(QMainWindow):
         head.addWidget(QLabel('<b>Linha do tempo do ar</b>'))
         head.addStretch(1)
         sub = QLabel('cada linha é um aparelho; blocos riscados falharam')
-        sub.setStyleSheet(f'color:{C.mute}; font-size:12px;')
+        bind_css(sub, lambda: f'color:{C.mute}; font-size:12px;')
         head.addWidget(sub)
         lv.addLayout(head)
         self.timeline = TimelineView(ss)
         lv.addWidget(self.timeline)
-        keys = QLabel(
+        keys = QLabel()
+        bind_text(keys, lambda: (
             f'<span style="color:{C.data};">■</span> DATA &nbsp; <span style="color:{C.green};">■</span> ACK &nbsp; <span style="color:{C.rts};">■</span> RTS / CTS &nbsp; '
-            f'<span style="color:{C.red};">■</span> micro-ondas &nbsp; <span style="color:{C.bt};">■</span> Bluetooth &nbsp; <span style="color:{C.red};">☒</span> falhou')
-        keys.setStyleSheet(f'color:{C.mute}; font-size:12px;')
+            f'<span style="color:{C.red};">■</span> micro-ondas &nbsp; <span style="color:{C.bt};">■</span> Bluetooth &nbsp; <span style="color:{C.red};">☒</span> falhou'))
+        bind_css(keys, lambda: f'color:{C.mute}; font-size:12px;')
         lv.addWidget(keys)
         lv.addStretch(1)
         scroll = QScrollArea()
@@ -137,7 +139,8 @@ class MainWindow(QMainWindow):
         a.setShortcut('Ctrl+T')
         a.triggered.connect(self.open_netprobe)
         t.addAction(a)
-        for text, fn, key in [('Importar minha rede para o sandbox', self.quick_import, 'Ctrl+Shift+I'),
+        for text, fn, key in [('Aparência e temas de cores…', self.open_themes, 'Ctrl+Shift+T'),
+                              ('Importar minha rede para o sandbox', self.quick_import, 'Ctrl+Shift+I'),
                               ('Importar relatório de rede (.json)…', self.import_report, None)]:
             a = QAction(text, self)
             if key:
@@ -165,7 +168,7 @@ class MainWindow(QMainWindow):
         title = QLabel('Laboratório de redes sem fio')
         title.setStyleSheet('font-size:28px; font-weight:800;')
         sub = QLabel('Monte uma rede como no Packet Tracer e veja a camada física e o acesso ao meio acontecendo.')
-        sub.setStyleSheet(f'color:{C.mute};')
+        bind_css(sub, lambda: f'color:{C.mute};')
         col.addWidget(title)
         col.addWidget(sub)
         row.addLayout(col, 1)
@@ -244,6 +247,14 @@ class MainWindow(QMainWindow):
             if src and dst:
                 lab.send_pdu(src.id, dst.id)
         self.save()
+
+    def open_themes(self):
+        if getattr(self, '_themes', None) is None:
+            self._themes = ThemeDialog(QApplication.instance(), self)
+        self._themes.refresh_list()
+        self._themes.show()
+        self._themes.raise_()
+        self._themes.activateWindow()
 
     def quick_import(self):
         """Lê placa, Wi-Fi e vizinhança em poucos segundos e joga no sandbox, sem o teste completo."""
