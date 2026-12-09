@@ -49,6 +49,12 @@ A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report
     pip install -r requirements.txt pyinstaller
     python build.py            # gera dist/LabRedesSemFio (ou .exe no Windows)
 
+**AppImage (Linux):** `tools/build_appimage.sh` monta o AppDir (`packaging/`) com o app em modo pasta e gera
+`dist/LabRedesSemFio-x86_64.AppImage`. Precisa do `appimagetool` no PATH (ou `APPIMAGETOOL=/caminho`).
+O workflow do GitHub também gera o AppImage e o publica na Release, usando o `appimagetool` **1.9.1** com o
+SHA‑256 conferido (para trocar de versão, atualize `APPIMAGETOOL_VERSION` e `APPIMAGETOOL_SHA256` no workflow).
+Para rodar: `chmod +x` no arquivo e executar.
+
 O PyInstaller não cruza plataformas: o executável do Windows precisa ser gerado no Windows
 (`python build.py` lá) ou pelo workflow `.github/workflows/build.yml`, que gera os dois
 (Linux e Windows) ao enviar uma tag `v*` ou rodar o workflow manualmente. O ícone sai de
