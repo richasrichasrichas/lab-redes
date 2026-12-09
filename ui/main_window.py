@@ -4,7 +4,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-                             QLineEdit, QMainWindow, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
+                             QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from html import escape as esc
 
@@ -12,6 +12,7 @@ from labredes import SCEN
 from labredes.constants import MATS
 from labredes.util import dBm, fmt
 from . import storage
+from .netprobe_dialog import NetProbeDialog
 from .palette_bar import PaletteBar
 from .resources import resource_path
 from .plan_view import PlanView
@@ -127,6 +128,11 @@ class MainWindow(QMainWindow):
         self.side.setFixedWidth(460)
         body.addWidget(self.side)
 
+        t = self.menuBar().addMenu('&Ferramentas')
+        a = QAction('Testar minha rede…', self)
+        a.setShortcut('Ctrl+T')
+        a.triggered.connect(self.open_netprobe)
+        t.addAction(a)
         m = self.menuBar().addMenu('&Arquivo')
         for text, fn, key in [('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
                               ('Salvar planta como…', self.save_as, QKeySequence.StandardKey.SaveAs),
@@ -152,6 +158,12 @@ class MainWindow(QMainWindow):
         col.addWidget(title)
         col.addWidget(sub)
         row.addLayout(col, 1)
+        self.net_btn = QPushButton('📡  Testar minha rede')
+        self.net_btn.setObjectName('main')
+        self.net_btn.setMinimumHeight(38)
+        self.net_btn.setToolTip('Mede a conexão deste computador (Ctrl+T)')
+        self.net_btn.clicked.connect(self.open_netprobe)
+        row.addWidget(self.net_btn)
         return row
 
     def _connect(self):
@@ -193,6 +205,26 @@ class MainWindow(QMainWindow):
         self.side.set_tab('props')
         self.side.props.rebuild()
         self.side.render(True)
+        self.save()
+
+    # ---------- teste da rede real ----------
+    def open_netprobe(self):
+        if getattr(self, '_net', None) is None:
+            self._net = NetProbeDialog(self)
+            self._net.open_in_simulation.connect(self.load_builder)
+        self._net.show()
+        self._net.raise_()
+        self._net.activateWindow()
+
+    def load_builder(self, builder, tip):
+        lab, ss = self.lab, self.ss
+        lab.load(builder)
+        ss.sel, ss.pending, ss.drag = None, None, None
+        ss.set_tool('select')
+        self.tip.setText(tip)
+        self.scen.setCurrentIndex(self.scen.findData('vazio'))
+        self.timeline.sync_height()
+        self.side.set_tab('diag')
         self.save()
 
     # ---------- reações ----------
