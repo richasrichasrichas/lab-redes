@@ -27,7 +27,7 @@ class PaletteBar(QScrollArea):
         row.setContentsMargins(0, 0, 0, 8)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
-        self.buttons = {}
+        self.buttons, self._wall_kinds = {}, []
         for title, items in PAL:
             col = QVBoxLayout()
             col.setSpacing(2)
@@ -36,26 +36,47 @@ class PaletteBar(QScrollArea):
             col.addWidget(lab)
             line = QHBoxLayout()
             line.setSpacing(4)
+            if title == 'Paredes':
+                self.wall_line = line
             for kind, text in items:
-                b = QToolButton()
-                b.setObjectName('tool')
-                b.setCheckable(True)
-                b.setIcon(make_icon(kind, 30))
-                b.setIconSize(QSize(30, 30))
-                b.setText(text)
-                b.setToolTip(text)
-                b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-                b.setFixedSize(74, 62)
-                b.clicked.connect(lambda _=False, k=kind: session.set_tool(k))
-                self.group.addButton(b)
-                self.buttons[kind] = b
-                line.addWidget(b)
+                self._add_button(line, kind, text, wall=title == 'Paredes')
             col.addLayout(line)
             row.addLayout(col)
         row.addStretch(1)
         self.setWidget(host)
         session.tool_changed.connect(self._sync)
         self._sync(session.tool)
+
+    def rebuild_walls(self):
+        """Refaz os botões de parede depois que a biblioteca de materiais mudou."""
+        for k in [k for k in self.buttons if k in self._wall_kinds]:
+            b = self.buttons.pop(k)
+            self.group.removeButton(b)
+            self.wall_line.removeWidget(b)
+            b.deleteLater()
+        self._wall_kinds = []
+        for k, m in MATS.items():
+            self._add_button(self.wall_line, k, m['name'], wall=True)
+        if self.ss.tool not in self.buttons:
+            self.ss.set_tool('select')
+        self._sync(self.ss.tool)
+
+    def _add_button(self, line, kind, text, wall=False):
+        if wall:
+            self._wall_kinds.append(kind)
+        b = QToolButton()
+        b.setObjectName('tool')
+        b.setCheckable(True)
+        b.setIcon(make_icon(kind, 30))
+        b.setIconSize(QSize(30, 30))
+        b.setText(text)
+        b.setToolTip(text)
+        b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        b.setFixedSize(74, 62)
+        b.clicked.connect(lambda _=False, k=kind: self.ss.set_tool(k))
+        self.group.addButton(b)
+        self.buttons[kind] = b
+        line.addWidget(b)
 
     def _sync(self, tool):
         b = self.buttons.get(tool)

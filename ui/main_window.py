@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox
 
 from html import escape as esc
 
-from labredes import SCEN
+from labredes import SCEN, library
 from labredes.constants import MATS
 from labredes.util import dBm, fmt
 from . import storage
@@ -20,6 +20,7 @@ from .net_worker import NetWorker
 from labredes.blueteam import BlueTeam
 from .blue_dialog import BlueTeamDialog
 from .floorplan_dialog import FloorplanDialog
+from .material_dialog import MaterialDialog
 from .netprobe_dialog import NetProbeDialog
 from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
@@ -157,6 +158,7 @@ class MainWindow(QMainWindow):
         a.triggered.connect(self.open_netprobe)
         t.addAction(a)
         for text, fn, key in [('Modo Blue Team (treino de defesa)…', self.open_blue, 'Ctrl+Shift+B'),
+                              ('Materiais e tipos de parede…', self.open_materials, 'Ctrl+Shift+M'),
                               ('Aparência e temas de cores…', self.open_themes, 'Ctrl+Shift+T'),
                               ('Importar minha rede para o sandbox', self.quick_import, 'Ctrl+Shift+I'),
                               ('Importar relatório de rede (.json)…', self.import_report, None)]:
@@ -246,6 +248,7 @@ class MainWindow(QMainWindow):
             self.tip.setText(f'<b>{esc(SCEN[key][0])}.</b> {esc(SCEN[key][1])}')
         self.timeline.sync_height()
         self._sync_under()
+        self.palette_bar.rebuild_walls()
         self.side.set_tab('props')
         self.side.props.rebuild()
         self.side.render(True)
@@ -382,6 +385,24 @@ class MainWindow(QMainWindow):
         if data:
             self.load_scenario(None, data)
         self._blue_dlg.refresh(True)
+
+    def open_materials(self):
+        if self.blue.state in ('waiting', 'active'):
+            QMessageBox.information(self, 'Rodada em andamento', 'Encerre a rodada de Blue Team antes de mexer nos materiais.')
+            return
+        walls = self.lab.M['walls']
+        usage = dict(types={k: sum(1 for w in walls if w['mat'] == k) for k in library.MATS},
+                     fills={k: sum(1 for w in walls if w.get('fill') == k) for k in library.MATERIALS})
+        dlg = MaterialDialog(library.current(), usage, self)
+        if dlg.exec() and dlg.result_lib:
+            self.lab.set_library(dlg.result_lib)
+            self.lab.rebuild()                         # as perdas mudaram: refaz mapa de calor, associações e alcance
+            self.palette_bar.rebuild_walls()
+            self.side.props.rebuild()
+            self.side.render(True)
+            self.plan.update()
+            self.tip.setText('<b>Biblioteca de materiais atualizada.</b> As paredes já usam as novas perdas; o mapa de calor foi refeito.')
+            self.save()
 
     def open_themes(self):
         if getattr(self, '_themes', None) is None:
