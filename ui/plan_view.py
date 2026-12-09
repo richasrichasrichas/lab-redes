@@ -38,6 +38,7 @@ class PlanView(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumWidth(360)
         self._heat = None
+        self._under_img, self._under_src = None, None
         self._masks = {}
         self._layer_seen = None
         self.px = 13.0
@@ -54,6 +55,13 @@ class PlanView(QWidget):
         self.setCursor(Qt.CursorShape.ArrowCursor if tool == 'select' else Qt.CursorShape.CrossCursor)
 
     # ---------- imagens ----------
+    def _under_image(self, u):
+        """Decodifica o PNG da planta de fundo uma vez só (guarda enquanto o texto for o mesmo)."""
+        if self._under_src is not u['png'] or self._under_img is None:        # `is`: guarda a referência, então o id não se repete
+            from .floorplan_render import from_b64
+            self._under_img, self._under_src = from_b64(u['png']), u['png']
+        return self._under_img
+
     def _heat_image(self):
         lab, ss = self.lab, self.ss
         if lab.heat_dirty or self._layer_seen != ss.layer or self._heat is None:
@@ -104,6 +112,11 @@ class PlanView(QWidget):
             c.smoothing(ss.layer != 'cell')
             c.drawImage(self._heat_image(), 0, 0, CW, CH)
         c.smoothing(True)
+        u = lab.M.get('under')
+        if u and u.get('visible', True):               # planta baixa importada: o traço fica por cima do mapa de calor
+            c.globalAlpha = u.get('opacity', .55)
+            c.drawImage(self._under_image(u), u['x'] * PX, u['y'] * PX, u['w'] * PX, u['h'] * PX)
+            c.globalAlpha = 1
         sd = lab.by_id(sel['id']) if sel and sel['t'] == 'dev' else None
         if sd and KINDS[sd.kind].get('role') and lab.spec(sd):
             c.globalAlpha = .9

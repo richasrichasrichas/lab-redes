@@ -5,7 +5,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-                             QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QScrollArea, QVBoxLayout, QWidget)
+                             QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QScrollArea, QSlider, QVBoxLayout, QWidget)
 
 from html import escape as esc
 
@@ -19,6 +19,7 @@ from netprobe.to_simulation import build as build_net, describe
 from .net_worker import NetWorker
 from labredes.blueteam import BlueTeam
 from .blue_dialog import BlueTeamDialog
+from .floorplan_dialog import FloorplanDialog
 from .netprobe_dialog import NetProbeDialog
 from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
@@ -110,6 +111,17 @@ class MainWindow(QMainWindow):
         self.hid = QCheckBox('Marcar nós ocultos')
         self.hid.setChecked(True)
         row.addWidget(self.hid)
+        self.under_chk = QCheckBox('Planta de fundo')
+        self.under_chk.setChecked(True)
+        self.under_chk.toggled.connect(self._under_visible)
+        self.under_op = QSlider(Qt.Orientation.Horizontal)
+        self.under_op.setRange(10, 100)
+        self.under_op.setFixedWidth(90)
+        self.under_op.setToolTip('Opacidade da planta de fundo')
+        self.under_op.valueChanged.connect(self._under_opacity)
+        row.addWidget(self.under_chk)
+        row.addWidget(self.under_op)
+        self._sync_under()
         row.addStretch(1)
         self.legend = RampLegend()
         row.addWidget(self.legend)
@@ -156,9 +168,12 @@ class MainWindow(QMainWindow):
         m = self.menuBar().addMenu('&Arquivo')
         for text, fn, key in [('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
                               ('Salvar planta como…', self.save_as, QKeySequence.StandardKey.SaveAs),
+                              ('Importar planta baixa (PDF, DXF, DWG, imagem)…', self.import_floorplan, 'Ctrl+Shift+P'),
+                              ('Remover planta de fundo', self.remove_underlay, None),
                               ('Sair', self.close, QKeySequence.StandardKey.Quit)]:
             a = QAction(text, self)
-            a.setShortcut(key)
+            if key:
+                a.setShortcut(key)
             a.triggered.connect(fn)
             m.addAction(a)
 
@@ -230,6 +245,7 @@ class MainWindow(QMainWindow):
         else:
             self.tip.setText(f'<b>{esc(SCEN[key][0])}.</b> {esc(SCEN[key][1])}')
         self.timeline.sync_height()
+        self._sync_under()
         self.side.set_tab('props')
         self.side.props.rebuild()
         self.side.render(True)
@@ -263,6 +279,64 @@ class MainWindow(QMainWindow):
             if src and dst:
                 lab.send_pdu(src.id, dst.id)
         self.save()
+
+    # ---------- planta baixa de fundo ----------
+    def import_floorplan(self):
+        if self.blue.state in ('waiting', 'active'):
+            QMessageBox.information(self, 'Rodada em andamento', 'Encerre a rodada de Blue Team antes de importar uma planta.')
+            return
+        dlg = FloorplanDialog(self, existing_walls=len(self.lab.M['walls']))
+        if dlg.exec() and dlg.result_data:
+            self.apply_floorplan(dlg.result_data)
+
+    def apply_floorplan(self, res):
+        """Põe o desenho de fundo na planta e, se pedido, as paredes extraídas dele."""
+        lab = self.lab
+        lab.M['under'] = res['under']
+        if res.get('replace_walls'):
+            lab.M['walls'] = []
+        for x1, y1, x2, y2 in res.get('walls', []):
+            lab.add_wall(x1, y1, x2, y2, res.get('material', 'brick'))
+        self.ss.sel = None
+        lab.dirty = True
+        self._sync_under()
+        n = len(res.get('walls', []))
+        self.tip.setText(f'<b>Planta importada.</b> “{esc(res["under"]["name"])}” está de fundo na escala certa'
+                         + (f' e {n} paredes foram criadas a partir do desenho.' if n else '. Desenhe as paredes por cima com as ferramentas de parede.')
+                         + ' Posicione os APs e use a camada “Sinal” do mapa de calor para estudar a cobertura.')
+        self.plan.update()
+        self.save()
+
+    def remove_underlay(self):
+        if self.lab.M.get('under'):
+            self.lab.M['under'] = None
+            self._sync_under()
+            self.plan.update()
+            self.save()
+
+    def _sync_under(self):
+        u = self.lab.M.get('under')
+        for w in (self.under_chk, self.under_op):
+            w.setVisible(bool(u))
+        if u:
+            self.under_chk.blockSignals(True)
+            self.under_op.blockSignals(True)
+            self.under_chk.setChecked(u.get('visible', True))
+            self.under_op.setValue(round(u.get('opacity', .55) * 100))
+            self.under_chk.blockSignals(False)
+            self.under_op.blockSignals(False)
+
+    def _under_visible(self, v):
+        if self.lab.M.get('under'):
+            self.lab.M['under']['visible'] = v
+            self.plan.update()
+            self._save_timer.start()
+
+    def _under_opacity(self, v):
+        if self.lab.M.get('under'):
+            self.lab.M['under']['opacity'] = v / 100
+            self.plan.update()
+            self._save_timer.start()
 
     # ---------- modo Blue Team ----------
     def _leave_blue(self):
