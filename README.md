@@ -15,6 +15,25 @@ Também dá para abrir e salvar em outro arquivo pelo menu Arquivo.
 
 Atalhos: `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
 
+## Modo Blue Team (botão 🛡 no topo, Ctrl+Shift+B)
+Treino de defesa: uma rede de escritório é gerada ao acaso e, depois de alguns instantes, um **NPC atacante** (um
+“visitante” que aparece na planta) usa um ataque sorteado. Você recebe só o sintoma, como um chamado do helpdesk, e
+precisa **investigar, dizer qual é o ataque e conter a ameaça** sem derrubar a rede.
+
+- **Às cegas de propósito:** o Diagnóstico automático fica desligado e nada na planta se chama “falso” ou “atacante”.
+  As pistas são as reais: trocas de AP e desconexões na aba *Eventos*, a aba *Estatísticas*, o mapa de calor, as
+  propriedades dos aparelhos e o **inventário autorizado** da janela do SOC (o que está na planta e não consta lá merece atenção).
+- **Ataques** (cada um usa os mecanismos reais da simulação): gêmeo malvado em rede aberta, consumo abusivo do tempo de
+  ar, interferência deliberada (jammer), deauth em massa, AP não autorizado ligado ao switch, gêmeo malvado com a senha
+  vazada e o ataque combinado. A dificuldade (Fácil, Médio, Difícil) muda o tamanho da rede e quais ataques podem sair.
+- **Contenção:** vale remover o aparelho do atacante, ou a defesa certa (por exemplo PMF contra deauth, 5 GHz contra
+  interferência, cortar o cabo do AP intruso). Derrubar um AP oficial não conta. *Conferir contenção* diz se funcionou.
+- **Pontuação (0 a 100):** diagnóstico (35, −10 por erro), contenção (35), rapidez (20), medida preventiva extra (10,
+  como ativar PMF ou usar WPA3/802.1X), menos 5 por dica e 10 por aparelho legítimo removido ou desligado. No fim vem o
+  relatório: o que o atacante fez, como reconhecer, corrigir e prevenir.
+- A sua planta é guardada ao entrar e volta quando você encerra o modo; o arquivo salvo não é tocado durante a rodada.
+  A *semente* (#A1B2) repete a mesma rodada.
+
 ## Temas de cores (Ferramentas ▸ Aparência e temas de cores…, Ctrl+Shift+T)
 A troca vale na hora, sem reiniciar, e fica guardada em `~/.config/lab-redes-sem-fio/tema.json`.
 
@@ -129,10 +148,15 @@ O PyInstaller não cruza plataformas: o executável do Windows precisa ser gerad
 Para mudar uma característica, mexa só no módulo dela. Para criar um cenário, adicione uma função em
 `scenarios.py` e uma entrada em `SCEN`.
 
+O Blue Team fica em `labredes/blueteam/` (`topology.py` a rede aleatória, `attacks.py` o catálogo de ataques com sintoma,
+dicas, contenção e relatório, `game.py` o NPC, as dicas e a pontuação) e em `ui/blue_dialog.py` e `ui/blue_html.py`.
+Para criar um ataque novo, acrescente um `Attack` em `attacks.py`.
+
 ## Teste
 
     python tests_smoke.py      # motor da simulação
     python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
     python tests_themes.py     # temas: perfis, importar/exportar, troca em tempo real
+    python tests_blueteam.py   # Blue Team: cada ataque, contenção, pontuação e ausência de vazamentos
 
 O primeiro roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.
