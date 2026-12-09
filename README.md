@@ -15,6 +15,16 @@ Também dá para abrir e salvar em outro arquivo pelo menu Arquivo.
 
 Atalhos: `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
 
+## Executável (Linux e Windows)
+
+    pip install -r requirements.txt pyinstaller
+    python build.py            # gera dist/LabRedesSemFio (ou .exe no Windows)
+
+O PyInstaller não cruza plataformas: o executável do Windows precisa ser gerado no Windows
+(`python build.py` lá) ou pelo workflow `.github/workflows/build.yml`, que gera os dois
+(Linux e Windows) ao enviar uma tag `v*` ou rodar o workflow manualmente. O ícone sai de
+`tools/make_icon.py`.
+
 ## Estrutura (um módulo por característica)
 
 `labredes/` é o motor, sem interface; cada arquivo é um *mixin* que `lab.py` junta na classe `Lab`.
