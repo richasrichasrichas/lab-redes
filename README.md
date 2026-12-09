@@ -103,6 +103,16 @@ no Windows usa `netsh`, PowerShell e `ping`/`tracert` (saídas em inglês e port
 
 A interface está em `ui/netprobe_dialog.py`, `ui/net_charts.py`, `ui/net_report_html.py` e `ui/net_worker.py`.
 
+## Importar planta baixa (Arquivo ▸ Importar planta baixa…, Ctrl+Shift+P)
+
+Põe o desenho de um prédio de fundo da planta, na escala real, para posicionar os APs sobre as paredes de verdade.
+
+- **PDF e imagem (PNG, JPG, BMP):** entram como fundo. Acerte o tamanho pela escala impressa (1:100, 1:50…) ou clicando em dois pontos de medida conhecida.
+- **DXF:** além do fundo, as paredes podem ser criadas sozinhas a partir das camadas marcadas (o traço duplo de cada parede vira uma só; portas em arco são ignoradas).
+- **DWG:** precisa de um conversor externo, o LibreDWG (`dwg2dxf`) ou o ODA File Converter, instalado no sistema. Sem ele, o programa explica como instalar ou pede para exportar como DXF/PDF. A variável `LAB_DWG_CONVERTER` aponta para um conversor em outro lugar.
+- A área da planta é de 60 × 36 m; o que passar disso fica de fora (dá para mudar a posição). O fundo é salvo junto com a planta; Arquivo ▸ Remover planta de fundo o tira.
+- Exemplos para testar: `examples/escritorio.dxf` e `examples/escritorio.pdf` (gerados por `tools/make_examples.py`).
+
 ## Executável (Linux e Windows)
 
     pip install -r requirements.txt pyinstaller
@@ -162,11 +172,16 @@ dicas, contenção e relatório, `game.py` o NPC, as dicas e a pontuação) e em
 Para criar um caso novo (ataque, falso positivo ou falha), acrescente um `Attack` em `attacks.py` com `kind`, sintoma,
 dicas, `mitigated` e relatório.
 
+A importação de plantas fica em `floorplan/` (sem Qt: `dxf.py` leitura e recorte, `dwg.py` conversor externo, `walls.py`
+extração e limpeza das paredes, `geometry.py` escala) e em `ui/floorplan_dialog.py` e `ui/floorplan_render.py` (PDF, imagem e
+desenho). O fundo mora em `lab.M['under']`.
+
 ## Teste
 
     python tests_smoke.py      # motor da simulação
     python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
     python tests_themes.py     # temas: perfis, importar/exportar, troca em tempo real
     python tests_blueteam.py   # Blue Team: ataques, falsos positivos, falhas de configuração, pontuação e vazamentos
+    python tests_floorplan.py  # plantas: DXF, DWG (conversor), PDF, imagem, escala, paredes e mapa de calor
 
 O primeiro roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.

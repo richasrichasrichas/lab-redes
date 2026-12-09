@@ -19,6 +19,7 @@ cmd = [
     sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir' if '--onedir' in sys.argv else '--onefile', '--windowed',
     '--name', NAME, '--icon', icon,
     '--add-data', f"{os.path.join(ROOT, 'assets')}{os.pathsep}assets",
+    '--collect-submodules', 'ezdxf', '--collect-binaries', 'pypdfium2_raw', '--collect-data', 'pypdfium2_raw', '--collect-data', 'pypdfium2',
     '--exclude-module', 'tkinter', '--exclude-module', 'PyQt6.QtNetwork', '--exclude-module', 'PyQt6.QtQml',
     '--exclude-module', 'PyQt6.QtQuick', '--exclude-module', 'PyQt6.QtWebEngineCore', '--exclude-module', 'PyQt6.QtMultimedia',
     '--distpath', os.path.join(ROOT, 'dist'), '--workpath', os.path.join(ROOT, 'build'), '--specpath', os.path.join(ROOT, 'build'),
