@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QHBoxLayout, QLabe
                              QPushButton, QTextBrowser, QVBoxLayout, QWidget)
 
 from netprobe import STEPS
-from netprobe.to_simulation import build as build_simulation
+from netprobe.to_simulation import build as build_simulation, describe
 from .net_charts import ChannelChart, LatencyChart
 from .net_report_html import progress_html, report_html, report_text
 from .net_worker import NetWorker
@@ -77,7 +77,7 @@ class NetProbeDialog(QDialog):
         self.copy_btn = QPushButton('Copiar relatório')
         self.save_btn = QPushButton('Salvar relatório…')
         self.sim_btn = QPushButton('Levar para a simulação')
-        self.sim_btn.setToolTip('Monta no simulador o seu AP, este computador e as redes vizinhas, com os canais e sinais medidos')
+        self.sim_btn.setToolTip('Joga a situação medida no sandbox: roteador, internet, este computador e as redes vizinhas, com os canais e sinais medidos')
         for b in (self.copy_btn, self.save_btn, self.sim_btn):
             b.setEnabled(False)
             bottom.addWidget(b)
@@ -170,10 +170,7 @@ class NetProbeDialog(QDialog):
     def to_sim(self):
         b = build_simulation(self.rep) if self.rep else None
         if b:
-            w = self.rep['wifi']
-            self.open_in_simulation.emit(b, f'<b>Sua rede medida.</b> “{w["ssid"]}” no canal {w["channel"]} ({"5" if w["band"] == "5" else "2,4"} GHz), '
-                                          f'com {len(w.get("neighbors", []))} redes vizinhas ao redor (as 5 mais fortes). Distâncias estimadas pelo sinal medido; '
-                                          'mude canais e potências para ver o efeito.')
+            self.open_in_simulation.emit(b, describe(self.rep))
             self.accept()
 
     def closeEvent(self, ev):

@@ -4,7 +4,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-                             QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
+                             QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from html import escape as esc
 
@@ -12,6 +12,10 @@ from labredes import SCEN
 from labredes.constants import MATS
 from labredes.util import dBm, fmt
 from . import storage
+import json
+
+from netprobe.to_simulation import build as build_net, describe
+from .net_worker import NetWorker
 from .netprobe_dialog import NetProbeDialog
 from .palette_bar import PaletteBar
 from .resources import resource_path
@@ -133,6 +137,13 @@ class MainWindow(QMainWindow):
         a.setShortcut('Ctrl+T')
         a.triggered.connect(self.open_netprobe)
         t.addAction(a)
+        for text, fn, key in [('Importar minha rede para o sandbox', self.quick_import, 'Ctrl+Shift+I'),
+                              ('Importar relatório de rede (.json)…', self.import_report, None)]:
+            a = QAction(text, self)
+            if key:
+                a.setShortcut(key)
+            a.triggered.connect(fn)
+            t.addAction(a)
         m = self.menuBar().addMenu('&Arquivo')
         for text, fn, key in [('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
                               ('Salvar planta como…', self.save_as, QKeySequence.StandardKey.SaveAs),
@@ -217,6 +228,7 @@ class MainWindow(QMainWindow):
         self._net.activateWindow()
 
     def load_builder(self, builder, tip):
+        """Joga uma situação (função construtora) no sandbox e dispara o ping combinado, se houver."""
         lab, ss = self.lab, self.ss
         lab.load(builder)
         ss.sel, ss.pending, ss.drag = None, None, None
@@ -225,7 +237,57 @@ class MainWindow(QMainWindow):
         self.scen.setCurrentIndex(self.scen.findData('vazio'))
         self.timeline.sync_height()
         self.side.set_tab('diag')
+        pair = getattr(builder, 'ping', None)
+        if pair:
+            src = next((d for d in lab.devs if d.name == pair[0]), None)
+            dst = next((d for d in lab.devs if d.name == pair[1]), None)
+            if src and dst:
+                lab.send_pdu(src.id, dst.id)
         self.save()
+
+    def quick_import(self):
+        """Lê placa, Wi-Fi e vizinhança em poucos segundos e joga no sandbox, sem o teste completo."""
+        if getattr(self, '_quick', None) and self._quick.isRunning():
+            return
+        self._quick = NetWorker(False, self, quick=True)
+        dlg = QProgressDialog('Lendo a sua rede (Wi‑Fi, vizinhança, roteador)…', 'Cancelar', 0, 0, self)
+        dlg.setWindowTitle('Importar minha rede')
+        dlg.setMinimumDuration(0)
+        dlg.setWindowModality(Qt.WindowModality.WindowModal)
+        dlg.canceled.connect(self._quick.stop)
+
+        def done(rep):
+            dlg.close()
+            if rep.get('cancelled'):
+                return
+            self._load_report(rep)
+        self._quick.finished_report.connect(done)
+        self._quick.start()
+        dlg.show()
+
+    def import_report(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Importar relatório de rede', '', 'Relatório (*.json)')
+        if not path:
+            return
+        try:
+            with open(path, encoding='utf-8') as f:
+                rep = json.load(f)
+            if not isinstance(rep, dict):
+                raise ValueError
+        except (OSError, ValueError):
+            QMessageBox.warning(self, 'Arquivo inválido', 'Esse arquivo não parece ser um relatório salvo pelo teste de rede.')
+            return
+        self._load_report(rep)
+
+    def _load_report(self, rep):
+        try:
+            b = build_net(rep)
+        except (KeyError, TypeError, ValueError):
+            b = None
+        if not b:
+            QMessageBox.information(self, 'Nada para importar', 'Não encontrei uma conexão Wi‑Fi ou cabeada ativa neste relatório. Conecte‑se a uma rede e tente de novo.')
+            return
+        self.load_builder(b, describe(rep))
 
     # ---------- reações ----------
     def on_layer(self, i):
