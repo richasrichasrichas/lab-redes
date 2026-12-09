@@ -5,8 +5,8 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from labredes import Lab
-from labredes.blueteam import ATTACKS, BY_ID, BlueTeam
-from labredes.blueteam.attacks import _jam_hits
+from labredes.blueteam import ATTACKS, BY_ID, DIAGNOSES, BlueTeam
+from labredes.blueteam.attacks import _cfg_channel_done, _jam_hits
 from labredes.model import is_client
 
 
@@ -38,6 +38,24 @@ def symptom(bt):
         return lab.ASSOC.get(ctx['hog']) == ctx['guest_ap']
     if a == 'wired':
         return lab.ASSOC.get(ctx['visitor']) == ctx['rogue'] and bool(lab.bfs(ctx['rogue'], ctx['server']))
+    # falsos positivos: o sinal que dispararia o alerta existe de verdade
+    if a == 'fp_roam':
+        seen = set()
+        for _ in range(60):
+            lab.move_all(0.5)
+            seen.add(lab.ASSOC.get(ctx['mover']))
+        return len(seen) >= 2 and any(e['kind'] == 'ROAM' for e in lab.S.log)
+    if a == 'fp_micro':
+        return lab.by_id(ctx['micro']).on and bool(_jam_hits(lab, lab.by_id(ctx['micro'])))
+    if a == 'fp_ap':
+        return any(lab.ASSOC.get(c) == ctx['approved'] for c in ctx['clients'])
+    # falhas de configuração
+    if a == 'cfg_power':
+        return lab.by_id(ctx['cfg_ap']).txp < 10
+    if a == 'cfg_channel':
+        return not _cfg_channel_done(lab, ctx)
+    if a == 'cfg_sec':
+        return any(lab.refuse(c, lab.by_id(ctx['cfg_ap'])) for c in (lab.by_id(i) for i in ctx['clients']))
 
 
 def fix(bt):
@@ -55,11 +73,21 @@ def fix(bt):
     elif a == 'wired':
         r = ctx['rogue']
         lab.M['cables'] = [k for k in lab.M['cables'] if r not in (k['a'], k['b'])]
+    elif a == 'cfg_power':
+        lab.by_id(ctx['cfg_ap']).txp = 20
+    elif a == 'cfg_channel':
+        ap = lab.by_id(ctx['cfg_ap'])
+        used = {lab.by_id(i).ch for i in ctx['aps'] if i != ap.id}
+        ap.ch = next(c for c in (1, 6, 11) if c not in used)
+    elif a == 'cfg_sec':
+        lab.by_id(ctx['cfg_ap']).sec = 'wpa2'
+    # falsos positivos: a ação certa é não fazer nada
     lab.dirty = True
     lab.rebuild()
 
 
 seen = set()
+assert {d for d, _ in DIAGNOSES} == {a.diag for a in ATTACKS} and {'falso_positivo', 'misconfig'} <= {d for d, _ in DIAGNOSES}
 for level in (1, 2, 3):
     for seed in ('A1', 'B2', 'C3'):
         for att in [a for a in ATTACKS if a.level <= level]:
@@ -68,9 +96,13 @@ for level in (1, 2, 3):
             bt.start(level, att.id, seed)
             assert lab.blind and bt.state == 'waiting' and not any(d.npc for d in lab.devs)
             run_to_attack(bt)
-            assert any(d.npc for d in lab.devs), 'o NPC não apareceu'
+            if att.id in ('fp_roam', 'fp_micro', 'cfg_power', 'cfg_channel', 'cfg_sec'):
+                assert not any(d.npc for d in lab.devs), f'{att.id}: ninguém novo devia aparecer'
+            else:
+                assert any(d.npc for d in lab.devs), 'o NPC não apareceu'
             assert symptom(bt), f'{att.id} nível {level} semente {seed}: o sintoma não apareceu'
-            assert not bt.contained(), f'{att.id}: já nasceu contido'
+            # falso positivo já nasce "resolvido" (não há o que conter); o resto só some com a correção
+            assert bt.contained() == att.benign, f'{att.id}: contenção inicial errada'
             for _ in range(3000):
                 lab.step()                                # a simulação segue sem erro com o NPC ativo
             # derrubar um AP oficial não é contenção
@@ -79,11 +111,13 @@ for level in (1, 2, 3):
             assert not bt.service_ok() and not bt.contained()
             ap.on = True; lab.dirty = True; lab.rebuild()
             # diagnóstico errado custa pontos, certo vale; a contenção fecha a rodada
-            wrong = next(o for o, _ in bt.options() if o != att.id)
+            wrong = next(o for o, _ in bt.options() if o != att.diag)
             assert bt.answer(wrong) is False and bt.wrong == 1
-            assert bt.answer(att.id) is True and bt.state == 'active'
-            fix(bt)
-            assert bt.contained(), f'{att.id}: a correção certa não conteve'
+            assert bt.answer(att.diag) is True
+            if not att.benign:
+                assert bt.state == 'active'
+                fix(bt)
+            assert bt.contained(), f'{att.id}: a correção certa não resolveu'
             bt.update()
             assert bt.state == 'done', f'{att.id}: a rodada não fechou'
             r = bt.result
@@ -120,6 +154,29 @@ bt.give_up(); assert bt.state == 'done' and bt.result['total'] == 0 and bt.resul
 lab = Lab(); bt = BlueTeam(lab); bt.start(1, 'twin_open', 'Z7'); run_to_attack(bt)
 lab.delete('dev', bt.ctx['clients'][0]); fix(bt); bt.answer('twin_open'); bt.update()
 assert bt.state == 'done' and bt.result['collateral'] == 1 and bt.result['penalty'] == 10
+
+# ---- falso positivo: mexer no inocente custa caro e encerra a rodada; as falhas de configuração exigem a correção ----
+for att_id, victim in (('fp_ap', 'approved'), ('fp_micro', 'micro'), ('fp_roam', 'mover')):
+    lab = Lab(); bt = BlueTeam(lab); bt.start(2, att_id, 'FP'); run_to_attack(bt)
+    assert bt.contained() and not bt.damaged()
+    lab.delete('dev', bt.ctx[victim]); lab.dirty = True; lab.rebuild()          # "resolveu" removendo o inocente
+    assert bt.damaged() and not bt.contained()
+    bt.answer('falso_positivo'); bt.update()
+    r = bt.result
+    assert bt.state == 'done' and r['contain'] == 0 and r['damaged'] and r['kind'] == 'false_positive', (att_id, r)
+    assert r['collateral'] == 1 and r['total'] <= 35 - 10, r
+lab = Lab(); bt = BlueTeam(lab); bt.start(2, 'fp_ap', 'FQ'); run_to_attack(bt)        # certo: só diagnosticar
+assert bt.answer('falso_positivo') is True
+bt.update(); r = bt.result
+assert bt.state == 'done' and r['diag'] == 35 and r['contain'] == 35 and r['collateral'] == 0 and r['total'] >= 85, r
+lab = Lab(); bt = BlueTeam(lab); bt.start(2, 'cfg_channel', 'FR'); run_to_attack(bt)   # falha de configuração não é ataque
+assert bt.answer('twin_open') is False and bt.answer('falso_positivo') is False and bt.wrong == 2
+assert bt.answer('misconfig') and bt.state == 'active' and not bt.contained()
+fix(bt); bt.update(); assert bt.state == 'done' and bt.result['kind'] == 'misconfig'
+# na falha de segurança o aparelho mostra por que recusa o AP (evidência legítima), mas nunca o motivo de um AP falso
+lab = Lab(); bt = BlueTeam(lab); bt.start(3, 'cfg_sec', 'FS'); run_to_attack(bt)
+ap = lab.by_id(bt.ctx['cfg_ap'])
+assert any('segurança diferente' in (lab.refuse(lab.by_id(c), ap) or '') for c in bt.ctx['clients'])
 
 # ---- a rede não entrega a resposta: nada se chama "falso" e o inventário não lista o atacante ----
 lab = Lab(); bt = BlueTeam(lab); bt.start(3, 'combo', 'Z6'); run_to_attack(bt)
