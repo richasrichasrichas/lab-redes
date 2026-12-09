@@ -72,9 +72,9 @@ class EngineMixin:
         self.rebuild()
         self.take_snap()
 
-    def advance_real(self, dt, now):
+    def advance_real(self, dt, now, allow_rebuild=True):
         """Avança a simulação `dt` segundos de relógio. `now` em segundos (monotônico)."""
-        if self.dirty:
+        if self.dirty and allow_rebuild:
             self.rebuild()
         if not (self.running and self.S):
             return

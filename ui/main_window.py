@@ -1,0 +1,275 @@
+"""Janela principal: junta planta, paleta, controle de tempo, linha do tempo e painéis."""
+import time
+
+from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
+from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
+                             QLineEdit, QMainWindow, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
+
+from html import escape as esc
+
+from labredes import SCEN
+from labredes.constants import MATS
+from labredes.util import dBm, fmt
+from . import storage
+from .palette_bar import PaletteBar
+from .plan_view import PlanView
+from .ramp_legend import RampLegend
+from .session import Session
+from .side_panel import SidePanel
+from .theme import C
+from .time_bar import TimeBar
+from .timeline_view import TimelineView
+
+LAYERS = [('rssi', 'Sinal (RSSI)'), ('sinr', 'Qualidade (SINR)'), ('rate', 'Taxa possível'), ('cell', 'Células dos APs'), ('none', 'Nenhuma')]
+PROBE_IDLE = 'Passe o cursor sobre a planta para medir o sinal em cada ponto.'
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, lab):
+        super().__init__()
+        self.lab = lab
+        self.ss = Session(lab)
+        self.setWindowTitle('Laboratório de redes sem fio')
+        self.resize(1480, 940)
+        self._build()
+        self._connect()
+        self._last = time.monotonic()
+        self._last_rebuild = 0.0
+        self._last_panel = 0.0
+        self._save_timer = QTimer(self, singleShot=True, interval=400, timeout=self.save)
+        self.timer = QTimer(self, interval=16, timeout=self.tick)
+        QApplication.instance().installEventFilter(self)
+
+    # ---------- montagem ----------
+    def _build(self):
+        ss = self.ss
+        root = QWidget()
+        self.setCentralWidget(root)
+        outer = QVBoxLayout(root)
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel('<b>Cenário</b>'))
+        self.scen = QComboBox()
+        for k, v in SCEN.items():
+            self.scen.addItem(v[0], k)
+        bar.addWidget(self.scen)
+        bar.addSpacing(12)
+        bar.addWidget(QLabel('<b>Pessoas andam</b>'))
+        self.walk = QComboBox()
+        self.walk.addItem('na velocidade da tela (para ver)', 'screen')
+        self.walk.addItem('no tempo simulado (exato)', 'sim')
+        bar.addWidget(self.walk)
+        bar.addStretch(1)
+        outer.addLayout(bar)
+        self.tip = QLabel()
+        self.tip.setObjectName('tip')
+        self.tip.setWordWrap(True)
+        self.tip.setTextFormat(Qt.TextFormat.RichText)
+        outer.addWidget(self.tip)
+        self.palette_bar = PaletteBar(ss)
+        outer.addWidget(self.palette_bar)
+
+        body = QHBoxLayout()
+        outer.addLayout(body, 1)
+        # coluna da esquerda (rola se a janela for baixa)
+        left = QWidget()
+        lv = QVBoxLayout(left)
+        lv.setContentsMargins(0, 0, 8, 0)
+        self.timebar = TimeBar(ss)
+        lv.addWidget(self.timebar)
+        self.plan = PlanView(ss)
+        lv.addWidget(self.plan)
+        self.hint = QLabel(self.plan)
+        self.hint.move(10, 10)
+        self.hint.setStyleSheet(f'background:rgba(128,128,128,40); border-radius:8px; padding:3px 10px; font-weight:600;')
+        self.hint.hide()
+        self.probe = QLabel(PROBE_IDLE)
+        self.probe.setTextFormat(Qt.TextFormat.RichText)
+        self.probe.setStyleSheet(f'color:{C.mute};')
+        lv.addWidget(self.probe)
+        row = QHBoxLayout()
+        row.addWidget(QLabel('<b>Mapa</b>'))
+        self.layer = QComboBox()
+        for k, t in LAYERS:
+            self.layer.addItem(t, k)
+        row.addWidget(self.layer)
+        self.hid = QCheckBox('Marcar nós ocultos')
+        self.hid.setChecked(True)
+        row.addWidget(self.hid)
+        row.addStretch(1)
+        self.legend = RampLegend()
+        row.addWidget(self.legend)
+        lv.addLayout(row)
+        head = QHBoxLayout()
+        head.addWidget(QLabel('<b>Linha do tempo do ar</b>'))
+        head.addStretch(1)
+        sub = QLabel('cada linha é um aparelho; blocos riscados falharam')
+        sub.setStyleSheet(f'color:{C.mute}; font-size:12px;')
+        head.addWidget(sub)
+        lv.addLayout(head)
+        self.timeline = TimelineView(ss)
+        lv.addWidget(self.timeline)
+        keys = QLabel(
+            f'<span style="color:{C.data};">■</span> DATA &nbsp; <span style="color:{C.green};">■</span> ACK &nbsp; <span style="color:{C.rts};">■</span> RTS / CTS &nbsp; '
+            f'<span style="color:{C.red};">■</span> micro-ondas &nbsp; <span style="color:{C.bt};">■</span> Bluetooth &nbsp; <span style="color:{C.red};">☒</span> falhou')
+        keys.setStyleSheet(f'color:{C.mute}; font-size:12px;')
+        lv.addWidget(keys)
+        lv.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setWidget(left)
+        body.addWidget(scroll, 1)
+        self.side = SidePanel(ss)
+        self.side.setFixedWidth(460)
+        body.addWidget(self.side)
+
+        m = self.menuBar().addMenu('&Arquivo')
+        for text, fn, key in [('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
+                              ('Salvar planta como…', self.save_as, QKeySequence.StandardKey.SaveAs),
+                              ('Sair', self.close, QKeySequence.StandardKey.Quit)]:
+            a = QAction(text, self)
+            a.setShortcut(key)
+            a.triggered.connect(fn)
+            m.addAction(a)
+
+    def _connect(self):
+        ss = self.ss
+        self.scen.activated.connect(lambda i: self.load_scenario(self.scen.itemData(i)))
+        self.walk.activated.connect(lambda i: setattr(self.lab, 'move_screen', self.walk.itemData(i) == 'screen'))
+        self.layer.activated.connect(self.on_layer)
+        self.hid.toggled.connect(lambda v: setattr(ss, 'show_hidden', v))
+        ss.hint_changed.connect(self.on_hint)
+        ss.probe_changed.connect(self.update_probe)
+        ss.plan_changed.connect(self.on_plan_changed)
+        self.timebar.time_jumped.connect(lambda: self.side.render(True))
+        self.timebar.mode_changed.connect(lambda m: self.side.set_tab('log') if m == 'sim' else None)
+
+    # ---------- início ----------
+    def start(self):
+        saved = storage.read()
+        if saved and saved['devs']:
+            self.load_scenario(None, saved)
+            self.scen.setCurrentIndex(self.scen.findData('vazio'))
+        else:
+            self.load_scenario('oculto')
+            self.scen.setCurrentIndex(self.scen.findData('oculto'))
+        self.timebar.set_mode('sim')
+        self.timebar.set_play(True)
+        self.legend.set_layer(ss_layer := self.ss.layer)
+        self.timer.start()
+
+    def load_scenario(self, key, data=None):
+        lab, ss = self.lab, self.ss
+        lab.load(None if data else SCEN[key][2], data)
+        ss.sel, ss.pending, ss.drag = None, None, None
+        ss.set_tool('select')
+        if data:
+            self.tip.setText('<b>Planta salva.</b> Continuando de onde você parou.')
+        else:
+            self.tip.setText(f'<b>{esc(SCEN[key][0])}.</b> {esc(SCEN[key][1])}')
+        self.timeline.sync_height()
+        self.side.set_tab('props')
+        self.side.props.rebuild()
+        self.side.render(True)
+        self.save()
+
+    # ---------- reações ----------
+    def on_layer(self, i):
+        self.ss.layer = self.layer.itemData(i)
+        self.lab.heat_dirty = True
+        self.legend.set_layer(self.ss.layer)
+
+    def on_hint(self, text):
+        self.hint.setText(text)
+        self.hint.setVisible(bool(text))
+        self.hint.adjustSize()
+        self.hint.setMaximumWidth(max(100, self.plan.width() - 20))
+
+    def on_plan_changed(self, resize_tl):
+        if resize_tl:
+            self.timeline.sync_height()
+        self._save_timer.start()
+
+    def update_probe(self):
+        m = self.ss.mouse
+        if not m:
+            self.probe.setText(PROBE_IDLE)
+            return
+        lab = self.lab
+        r = lab.probe(*m)
+        if not r:
+            self.probe.setText(f'{fmt(m[0], 1)} m, {fmt(m[1], 1)} m · nenhum AP')
+            return
+        w = f" · {r['nwalls']} parede{'s' if r['nwalls'] > 1 else ''} (−{r['wloss']} dB)" if r['nwalls'] else ''
+        self.probe.setText(f"<b>{fmt(m[0], 1)} m, {fmt(m[1], 1)} m</b> · melhor AP: {esc(r['ap'].name)} {dBm(r['rssi'])} · SNR {fmt(r['snr'])} dB · "
+                           f"SINR {fmt(r['sinr'])} dB · {str(r['rate']) + ' Mbps' if r['rate'] else 'sem conexão'}{w}")
+
+    # ---------- arquivos ----------
+    def save(self):
+        try:
+            storage.save(self.lab)
+        except OSError:
+            pass
+
+    def save_as(self):
+        path, _ = QFileDialog.getSaveFileName(self, 'Salvar planta', 'planta.json', 'Planta (*.json)')
+        if path:
+            try:
+                storage.save(self.lab, path)
+            except OSError as e:
+                QMessageBox.warning(self, 'Erro ao salvar', str(e))
+
+    def open_file(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Abrir planta', '', 'Planta (*.json)')
+        if not path:
+            return
+        data = storage.read(path)
+        if not data:
+            QMessageBox.warning(self, 'Arquivo inválido', 'Esse arquivo não parece ser uma planta deste laboratório.')
+            return
+        self.load_scenario(None, data)
+
+    # ---------- laço de tempo ----------
+    def tick(self):
+        lab, ss = self.lab, self.ss
+        now = time.monotonic()
+        dt = min(0.1, now - self._last)
+        self._last = now
+        allow = not (ss.drag and now - self._last_rebuild < 0.06)
+        if lab.dirty and allow:
+            self._last_rebuild = now
+        lab.advance_real(dt, now, allow)
+        self.plan.update()
+        self.timeline.update()
+        if now - self._last_panel > 0.3 or not lab.running:
+            if now - self._last_panel > 0.3:
+                self._last_panel = now
+                self.side.render(False)
+            self.timebar.refresh()
+
+    # ---------- teclado ----------
+    def eventFilter(self, obj: QObject, ev):
+        if ev.type() != QEvent.Type.KeyPress or not self.isActiveWindow():
+            return False
+        fw = QApplication.focusWidget()
+        if isinstance(fw, (QLineEdit, QComboBox)) and not (isinstance(fw, QComboBox) and not fw.isEditable()):
+            return False
+        k, ss, tb = ev.key(), self.ss, self.timebar
+        if k in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter) and ss.tool == 'route':
+            ss.end_route(); return True
+        if k == Qt.Key.Key_Escape:
+            ss.escape(); return True
+        if k == Qt.Key.Key_Left:
+            tb.step_back(); return True
+        if k == Qt.Key.Key_Right:
+            tb.step_fwd(); return True
+        if k in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and ss.sel:
+            ss.del_sel(); return True
+        if k == Qt.Key.Key_Space and not isinstance(fw, QAbstractButton):
+            tb.toggle_play(); return True
+        return False
+
+    def closeEvent(self, ev):
+        self.save()
+        super().closeEvent(ev)
