@@ -17,8 +17,11 @@ STEPS = [
 ]
 
 
-def run_all(progress=None, with_speed=True, cancel=None, ping_count=10):
-    """`progress(chave, estado, dados)`: estado = 'start' | 'sample' | 'done'. Devolve o relatório (dict)."""
+def run_all(progress=None, with_speed=True, cancel=None, ping_count=10, quick=False):
+    """`progress(chave, estado, dados)`: estado = 'start' | 'sample' | 'done'. Devolve o relatório (dict).
+
+    `quick=True` lê só placa, Wi‑Fi e latência até o roteador (para importar a rede no simulador sem esperar).
+    """
     cancel = cancel or threading.Event()
     cb = progress or (lambda *a: None)
     rep = dict(when=datetime.datetime.now().isoformat(timespec='seconds'), os=f'{platform.system()} {platform.release()}',
@@ -50,7 +53,11 @@ def run_all(progress=None, with_speed=True, cancel=None, ping_count=10):
         rep['wifi'] = step('wifi', w)
     gw = iface.get('gateway')
     if gw:
-        rep['ping']['gateway'] = step('gateway', lambda: latency.ping(gw, ping_count, lambda i, ms: cb('gateway', 'sample', ms), cancel))
+        rep['ping']['gateway'] = step('gateway', lambda: latency.ping(gw, 4 if quick else ping_count, lambda i, ms: cb('gateway', 'sample', ms), cancel))
+    if quick:
+        rep['findings'] = analyze(rep)
+        rep['cancelled'] = cancel.is_set()
+        return rep
     inet = []
     for host in INTERNET_HOSTS[:1]:
         inet.append(step('internet', lambda h=host: latency.ping(h, ping_count, lambda i, ms: cb('internet', 'sample', ms), cancel)))
