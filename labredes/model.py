@@ -1,0 +1,168 @@
+"""Objetos do modelo (aparelho, estado MAC, quadro, transmissão, PDU) e gestão da planta."""
+import copy
+import math
+import random
+import time
+
+from .constants import *
+from .util import *
+from .model import *
+
+
+class Dev:
+    """Aparelho da planta. Atributos ausentes valem None (como `undefined` no JS)."""
+
+    def __init__(self, id, kind, x, y, name, **props):
+        self.id, self.kind, self.x, self.y, self.name = id, kind, x, y, name
+        self.__dict__.update(props)
+
+    def __getattr__(self, k):
+        if k.startswith('__'):
+            raise AttributeError(k)
+        return None
+
+    def to_json(self):
+        return dict(self.__dict__)
+
+
+class Sim:
+    pass
+
+
+class St:
+    def __init__(self, id):
+        self.id = id
+        self.q, self.state, self.bo, self.cw, self.retry = [], 'idle', -1, CWMIN, 0
+        self.idle = self.slot = self.nav = 0
+        self.lock = self.txing = self.resp = None
+        self.busyAt = INF
+        self.nextUp = self.nextDown = 0
+        self.curRate = 6
+        self.deadline = 0
+        self.stat = zero_stat()
+
+
+def zero_stat():
+    return dict(att=0, ok=0, retry=0, coll=0, drop=0, bytes=0, qdrop=0, rx=0)
+
+
+class Frame:
+    def __init__(self, uid, dst, payload, born, pdu=None):
+        self.uid, self.dst, self.payload, self.bytes, self.born, self.pdu = uid, dst, payload, payload + 36, born, pdu
+        self.delivered = False
+        self.to = None
+
+
+class Tx:
+    pass
+
+
+class Pdu:
+    pass
+
+
+def is_role(d, r):
+    return d is not None and KINDS[d.kind].get('role') == r
+
+
+is_client = lambda d: is_role(d, 'client')
+is_ap = lambda d: is_role(d, 'ap')
+is_noise = lambda d: is_role(d, 'noise')
+is_bt = lambda d: is_role(d, 'bt')
+can_move = lambda d: is_client(d) or is_bt(d)
+is_wired = lambda d: d is not None and bool(KINDS[d.kind].get('wired'))
+ssid_of = lambda d: ((d.ssid if d.ssid is not None else 'Rede').strip() or 'Rede')
+sec_of = lambda a: a.sec if a.sec is not None else 'wpa2'
+is_rogue = lambda a: is_ap(a) and bool(a.rogue)
+ap_on = lambda a: is_ap(a) and a.on is not False
+has_pmf = lambda a: sec_of(a) == 'wpa3' or bool(a.pmf)
+
+
+def defaults(kind):
+    k = KINDS[kind]
+    r = k.get('role')
+    if r == 'client':
+        return dict(txp=k['txp'], load='mid', dir='up', rts=False, ssid='Rede', certcheck=True, route=[], mspeed=1.4, mmode='pingpong')
+    if r == 'ap':
+        return dict(txp=k['txp'], band='2.4', ch=6, ssid='Rede', sec='wpa2', pmf=False, on=True, rogue=False, knowsKey=True, deauth=False)
+    if r == 'noise':
+        return dict(txp=k['txp'], on=True)
+    if r == 'bt':
+        return dict(txp=k['txp'], on=True, afh=True, btload='audio', route=[], mspeed=1.4, mmode='pingpong')
+    return {}
+
+
+class PlantMixin:
+    """Aparelhos, paredes, cabos, (de)serialização."""
+
+    @property
+    def devs(self):
+        return self.M['devs']
+
+    def by_id(self, i):
+        return self._dm.get(i)
+
+    def _reindex(self):
+        self._dm = {d.id: d for d in self.M['devs']}
+
+    def auto_name(self, kind):
+        base, n = KINDS[kind]['label'], 1
+        while any(d.name == f'{base} {n}' for d in self.devs):
+            n += 1
+        return f'{base} {n}'
+
+    def add_dev(self, kind, x, y, **o):
+        props = defaults(kind)
+        props.update(o)
+        name = props.pop('name', None) or self.auto_name(kind)
+        d = Dev(self.M['seq'], kind, x, y, name, **props)
+        self.M['seq'] += 1
+        self.devs.append(d)
+        self._dm[d.id] = d
+        return d
+
+    def add_wall(self, x1, y1, x2, y2, mat):
+        w = dict(id=self.M['seq'], x1=x1, y1=y1, x2=x2, y2=y2, mat=mat)
+        self.M['seq'] += 1
+        self.M['walls'].append(w)
+        return w
+
+    def add_cable(self, a, b):
+        if a == b or any((c['a'] == a and c['b'] == b) or (c['a'] == b and c['b'] == a) for c in self.M['cables']):
+            return None
+        c = dict(id=self.M['seq'], a=a, b=b)
+        self.M['seq'] += 1
+        self.M['cables'].append(c)
+        return c
+
+    def delete(self, kind, id):
+        M = self.M
+        if kind == 'dev':
+            M['devs'] = [d for d in M['devs'] if d.id != id]
+            M['cables'] = [c for c in M['cables'] if c['a'] != id and c['b'] != id]
+            self._reindex()
+            S = self.S
+            if S:
+                s = S.st.get(id)
+                if s and s.txing:
+                    self.end_tx(s.txing)
+                S.st.pop(id, None)
+                for t in S.air:
+                    t.rx.pop(id, None)
+        elif kind == 'wall':
+            M['walls'] = [w for w in M['walls'] if w['id'] != id]
+        elif kind == 'cable':
+            M['cables'] = [c for c in M['cables'] if c['id'] != id]
+        self.dirty = True
+
+    def to_json(self):
+        M = self.M
+        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'])
+
+    def from_json(self, data):
+        devs = []
+        for o in data['devs']:
+            o = dict(o)
+            devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
+        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1))
+        self._reindex()
