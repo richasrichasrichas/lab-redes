@@ -29,6 +29,38 @@ RAMPS = {
 }
 
 
+ANG_BINS = 720      # faixas de 0,5° em volta do AP
+
+
+def wall_buckets(tx, ty, walls):
+    """Agrupa as paredes pelas direções (vistas de (tx, ty)) em que um raio pode atravessá-las.
+
+    Um raio só cruza uma parede se a direção dele cai entre as direções dos dois extremos da parede, então cada
+    célula precisa testar só as paredes da sua faixa, e não todas. As faixas ganham uma folga de uma posição para
+    cada lado, de modo que o resultado é idêntico ao teste contra todas as paredes.
+    """
+    nb, twopi, pi = ANG_BINS, 2 * math.pi, math.pi
+    out = [[] for _ in range(nb)]
+    everyone = None
+    for w in walls:
+        x1, y1, x2, y2 = w[0], w[1], w[2], w[3]
+        a1, a2 = math.atan2(y1 - ty, x1 - tx), math.atan2(y2 - ty, x2 - tx)
+        d = (a2 - a1 + pi) % twopi - pi                       # arco curto de a1 até a2, em [-pi, pi)
+        n = int(abs(d) / twopi * nb) + 3
+        if abs(abs(d) - pi) < .02 or n >= nb:                 # parede alinhada com o AP: não dá para filtrar por direção
+            if everyone is None:
+                everyone = []
+            everyone.append(w)
+            continue
+        b0 = int(((a1 if d >= 0 else a2) + pi) / twopi * nb) - 1
+        for k in range(n):
+            out[(b0 + k) % nb].append(w)
+    if everyone:
+        for lst in out:
+            lst.extend(everyone)
+    return out
+
+
 class HeatmapMixin:
     """Grades de potência e imagens RGBA."""
 
@@ -43,13 +75,15 @@ class HeatmapMixin:
             base = 20 * math.log10(sp['fc']) - 27.55
             k10 = 10 * self.M['env']['n']
             tx_, ty_, txp = d.x, d.y, d.txp
-            log10, hypot = math.log10, math.hypot
+            log10, hypot, atan2 = math.log10, math.hypot, math.atan2
+            buckets = wall_buckets(tx_, ty_, walls)       # só testa as paredes que estão na direção da célula
+            k_ang = ANG_BINS / (2 * math.pi)
             for j in range(GY):
                 y = (j + .5) * CELL
                 for i in range(GX):
                     x = (i + .5) * CELL
                     loss = 0
-                    for (x1, y1, x2, y2, l) in walls:
+                    for (x1, y1, x2, y2, l) in buckets[int((atan2(y - ty_, x - tx_) + math.pi) * k_ang) % ANG_BINS]:
                         if seg_x(tx_, ty_, x, y, x1, y1, x2, y2):
                             loss += l
                     dd = hypot(tx_ - x, ty_ - y)
