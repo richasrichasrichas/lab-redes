@@ -5,6 +5,7 @@ from PyQt6.QtCore import QSize
 from PyQt6.QtGui import QIcon, QPainter, QPixmap, QColor
 
 from labredes.constants import MATS
+from labredes.levels import OBST
 from .canvas2d import Canvas2D
 from .theme import C, qc
 
@@ -95,6 +96,24 @@ def icon(c, kind, x, y, s, col, ink, card):
         c.globalAlpha = 1
         c.beginPath(); c.arc(s * .6, -s * .15, s * .12, 0, 7); c.stroke()
         c.beginPath(); c.arc(s * .6, s * .2, s * .12, 0, 7); c.stroke()
+    elif kind in OBST:
+        c.strokeStyle, c.fillStyle, c.lineWidth = OBST[kind]['col'], OBST[kind]['col'], s * .22
+        if kind == 'ceiling':
+            c.globalAlpha = .55
+            c.fillRect(-s * .95, -s * .5, s * 1.9, s * .35)
+            c.globalAlpha = 1
+            c.beginPath(); c.moveTo(-s * .95, -s * .15); c.lineTo(s * .95, -s * .15); c.stroke()
+            c.setLineDash([s * .15, s * .2])
+            c.beginPath(); c.moveTo(-s * .6, s * .25); c.lineTo(-s * .6, s * .8); c.moveTo(0, s * .25); c.lineTo(0, s * .8); c.moveTo(s * .6, s * .25); c.lineTo(s * .6, s * .8); c.stroke()
+            c.setLineDash([])
+        elif kind == 'duct':
+            c.beginPath(); c.roundRect(-s * .95, -s * .35, s * 1.9, s * .7, s * .12); c.stroke()
+            c.beginPath(); c.moveTo(-s * .4, -s * .35); c.lineTo(-s * .4, s * .35); c.moveTo(s * .4, -s * .35); c.lineTo(s * .4, s * .35); c.stroke()
+        elif kind == 'pipe':
+            c.lineWidth = s * .3
+            c.beginPath(); c.moveTo(-s * .95, 0); c.lineTo(s * .35, 0); c.lineTo(s * .35, s * .8); c.stroke()
+        else:
+            c.fillRect(-s * .95, -s * .45, s * 1.9, s * .35); c.fillRect(-s * .12, -s * .1, s * .24, s * .8)
     elif kind in MATS:
         c.strokeStyle, c.lineWidth = MATS[kind]['col'], s * .45
         c.beginPath(); c.moveTo(-s * .9, s * .6); c.lineTo(s * .9, -s * .6); c.stroke()

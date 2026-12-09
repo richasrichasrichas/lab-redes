@@ -3,6 +3,7 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QScrollArea, QToolButton, QVBoxLayout, QWidget
 
 from labredes.constants import MATS
+from labredes.levels import OBST
 from .icons import make_icon
 
 PAL = [
@@ -10,6 +11,7 @@ PAL = [
     ('Sem fio', [('laptop', 'Notebook'), ('phone', 'Celular'), ('walker', 'Pessoa com celular'), ('ap', 'AP'), ('wrouter', 'Roteador Wi‑Fi')]),
     ('Com fio', [('router', 'Roteador'), ('switch', 'Switch'), ('pc', 'PC'), ('server', 'Servidor'), ('cloud', 'Internet')]),
     ('Paredes', [(k, m['name']) for k, m in MATS.items()]),
+    ('Obstáculos 3D', [(k, o['name']) for k, o in OBST.items()]),
     ('Outros rádios', [('bt', 'Fone Bluetooth'), ('microwave', 'Micro‑ondas')]),
 ]
 
@@ -53,6 +55,8 @@ class PaletteBar(QScrollArea):
             b = self.buttons.pop(k)
             self.group.removeButton(b)
             self.wall_line.removeWidget(b)
+            b.hide()
+            b.setParent(None)
             b.deleteLater()
         self._wall_kinds = []
         for k, m in MATS.items():

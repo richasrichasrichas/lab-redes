@@ -20,7 +20,9 @@ from .net_worker import NetWorker
 from labredes.blueteam import BlueTeam
 from .blue_dialog import BlueTeamDialog
 from .floorplan_dialog import FloorplanDialog
+from .level_bar import LevelBar, LevelDialog
 from .material_dialog import MaterialDialog
+from .section_view import SectionView
 from .netprobe_dialog import NetProbeDialog
 from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
@@ -93,6 +95,8 @@ class MainWindow(QMainWindow):
         lv.setContentsMargins(0, 0, 8, 0)
         self.timebar = TimeBar(ss)
         lv.addWidget(self.timebar)
+        self.levelbar = LevelBar(self.lab)
+        lv.addWidget(self.levelbar)
         self.plan = PlanView(ss)
         lv.addWidget(self.plan)
         self.hint = QLabel(self.plan)
@@ -127,6 +131,15 @@ class MainWindow(QMainWindow):
         self.legend = RampLegend()
         row.addWidget(self.legend)
         lv.addLayout(row)
+        self.section = SectionView(ss)
+        lv.addWidget(self.section)
+        self.levelbar.level_chosen.connect(self.choose_level)
+        self.section.level_clicked.connect(self.choose_level)
+        self.levelbar.add_clicked.connect(self.add_level)
+        self.levelbar.edit_clicked.connect(self.edit_levels)
+        self.levelbar.section_toggled.connect(self._section_visible)
+        ss.level_changed.connect(self._levels_refresh)
+        self._section_visible(True)
         head = QHBoxLayout()
         head.addWidget(QLabel('<b>Linha do tempo do ar</b>'))
         head.addStretch(1)
@@ -249,6 +262,7 @@ class MainWindow(QMainWindow):
         self.timeline.sync_height()
         self._sync_under()
         self.palette_bar.rebuild_walls()
+        self._levels_refresh()
         self.side.set_tab('props')
         self.side.props.rebuild()
         self.side.render(True)
@@ -292,10 +306,53 @@ class MainWindow(QMainWindow):
         if dlg.exec() and dlg.result_data:
             self.apply_floorplan(dlg.result_data)
 
+    # ---------- níveis ----------
+    def _section_visible(self, on=None):
+        on = self.levelbar.cut.isChecked() if on is None else on
+        self.section.setVisible(on and (len(self.lab.M['levels']) > 1 or bool(self.lab.M['obst']) or any(d.z is not None for d in self.lab.devs)))
+
+    def _levels_refresh(self):
+        self.levelbar.refresh()
+        self._section_visible()
+        self._sync_under()
+        self.side.props.rebuild()
+        self.plan.update()
+        self.section.update()
+
+    def choose_level(self, lv):
+        self.lab.set_view_level(lv)
+        self.ss.sel, self.ss.pending, self.ss.drag = None, None, None
+        self._levels_refresh()
+
+    def add_level(self):
+        lab = self.lab
+        n = lab.add_level()
+        lab.set_view_level(n['id'])
+        self.tip.setText(f'<b>{esc(n["name"])}</b> criado na cota {n["z"]:g} m. Desenhe paredes e aparelhos nele; o corte lateral mostra todos os níveis. '
+                         'Em “Níveis…” dá para mudar nomes, alturas e o tipo da laje.')
+        self._levels_refresh()
+        self.save()
+
+    def edit_levels(self):
+        lab = self.lab
+        usage = {l['id']: sum(1 for d in lab.devs if lab.dev_lv(d) == l['id']) + sum(1 for w in lab.M['walls'] if w.get('lv', 0) == l['id'])
+                 + sum(1 for o in lab.M['obst'] if o.get('lv', 0) == l['id']) for l in lab.M['levels']}
+        dlg = LevelDialog(lab.M['levels'], usage, self)
+        if not (dlg.exec() and dlg.result_levels):
+            return
+        for i in dlg.removed:
+            lab.remove_level(i)
+        lab.set_levels(dlg.result_levels)
+        lab.rebuild()
+        self.ss.sel = None
+        self._levels_refresh()
+        self.side.render(True)
+        self.save()
+
     def apply_floorplan(self, res):
         """Põe o desenho de fundo na planta e, se pedido, as paredes extraídas dele."""
         lab = self.lab
-        lab.M['under'] = res['under']
+        lab.M['under'][str(lab.M['lv'])] = res['under']          # cada nível tem o seu fundo
         if res.get('replace_walls'):
             lab.M['walls'] = []
         for x1, y1, x2, y2 in res.get('walls', []):
@@ -311,14 +368,13 @@ class MainWindow(QMainWindow):
         self.save()
 
     def remove_underlay(self):
-        if self.lab.M.get('under'):
-            self.lab.M['under'] = None
+        if self.lab.M['under'].pop(str(self.lab.M['lv']), None):
             self._sync_under()
             self.plan.update()
             self.save()
 
     def _sync_under(self):
-        u = self.lab.M.get('under')
+        u = self.lab.M['under'].get(str(self.lab.M['lv']))
         for w in (self.under_chk, self.under_op):
             w.setVisible(bool(u))
         if u:
@@ -329,15 +385,18 @@ class MainWindow(QMainWindow):
             self.under_chk.blockSignals(False)
             self.under_op.blockSignals(False)
 
+    def _cur_under(self):
+        return self.lab.M['under'].get(str(self.lab.M['lv']))
+
     def _under_visible(self, v):
-        if self.lab.M.get('under'):
-            self.lab.M['under']['visible'] = v
+        if self._cur_under():
+            self._cur_under()['visible'] = v
             self.plan.update()
             self._save_timer.start()
 
     def _under_opacity(self, v):
-        if self.lab.M.get('under'):
-            self.lab.M['under']['opacity'] = v / 100
+        if self._cur_under():
+            self._cur_under()['opacity'] = v / 100
             self.plan.update()
             self._save_timer.start()
 
@@ -527,6 +586,7 @@ class MainWindow(QMainWindow):
         if self.blue.state in ('waiting', 'active'):
             self.blue.update()
         self.plan.update()
+        self.section.update()
         self.timeline.update()
         if now - self._last_panel > 0.3 or not lab.running:
             if now - self._last_panel > 0.3:

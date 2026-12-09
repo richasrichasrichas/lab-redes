@@ -4,6 +4,7 @@ import math
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from labredes.constants import KINDS, MATS, WM, HM
+from labredes.levels import OBST
 from labredes.model import is_client, is_noise, is_wired
 from labredes.propagation import dist_seg
 from labredes.util import clamp
@@ -18,6 +19,7 @@ class Session(QObject):
     plan_changed = pyqtSignal(bool)   # planta mudou (True = número de linhas da linha do tempo mudou)
     hint_changed = pyqtSignal(str)
     probe_changed = pyqtSignal()
+    level_changed = pyqtSignal()      # nível em exibição ou lista de níveis mudou
 
     def __init__(self, lab):
         super().__init__()
@@ -45,6 +47,9 @@ class Session(QObject):
         h = ''
         if t in MATS:
             h = f"Parede de {MATS[t]['name'].lower()}: arraste na planta para desenhar. Esc para sair."
+        elif t in OBST:
+            o = OBST[t]
+            h = f"{o['name']}: arraste na planta para desenhar" + (' a área.' if o['shape'] == 'rect' else ' o traçado.') + ' Esc para sair.'
         elif t in KINDS:
             h = f"Clique na planta para colocar: {KINDS[t]['label']}."
         elif t == 'cable':
@@ -126,7 +131,10 @@ class Session(QObject):
         lab = self.lab
         r = 1.6 * 13 / px
         best, bd = None, math.inf
+        lv = lab.M['lv']
         for d in lab.devs:
+            if lab.dev_lv(d) != lv:
+                continue                                  # só se mexe no que está no nível em exibição
             dd = math.hypot(d.x - p[0], d.y - p[1])
             if dd < max(r, 1.3) and dd < bd:
                 bd, best = dd, {'t': 'dev', 'id': d.id}
@@ -134,13 +142,22 @@ class Session(QObject):
             return best
         tol = 8 / px
         for w in lab.M['walls']:
-            if dist_seg(p[0], p[1], w['x1'], w['y1'], w['x2'], w['y2']) < tol:
+            if w.get('lv', 0) == lv and dist_seg(p[0], p[1], w['x1'], w['y1'], w['x2'], w['y2']) < tol:
                 return {'t': 'wall', 'id': w['id']}
+        for o in lab.M['obst']:
+            if o.get('lv', 0) == lv and self.obst_hit(o, p, tol):
+                return {'t': 'obst', 'id': o['id']}
         for k in lab.M['cables']:
             a, b = lab.by_id(k['a']), lab.by_id(k['b'])
             if a and b and dist_seg(p[0], p[1], a.x, a.y, b.x, b.y) < tol:
                 return {'t': 'cable', 'id': k['id']}
         return None
+
+    @staticmethod
+    def obst_hit(o, p, tol):
+        if o['shape'] == 'rect':
+            return min(o['x1'], o['x2']) - tol <= p[0] <= max(o['x1'], o['x2']) + tol and min(o['y1'], o['y2']) - tol <= p[1] <= max(o['y1'], o['y2']) + tol
+        return dist_seg(p[0], p[1], o['x1'], o['y1'], o['x2'], o['y2']) < max(tol, (o.get('w') or .1) / 2)
 
     # ---------- ponteiro ----------
     def pointer_down(self, p, px):
@@ -149,6 +166,10 @@ class Session(QObject):
         if tool in MATS:
             x, y = snap(p[0]), snap(p[1])
             self.drag = dict(kind='newwall', mat=tool, x1=x, y1=y, x2=x, y2=y)
+            return
+        if tool in OBST:
+            x, y = snap(p[0]), snap(p[1])
+            self.drag = dict(kind='newobst', obst=tool, x1=x, y1=y, x2=x, y2=y)
             return
         if tool in KINDS:
             d = lab.add_dev(tool, snap(p[0]), snap(p[1]))
@@ -197,6 +218,13 @@ class Session(QObject):
             self.update_hint()
             return
         # ferramenta Selecionar
+        if self.sel and self.sel['t'] == 'obst':
+            o = next((x for x in lab.M['obst'] if x['id'] == self.sel['id']), None)
+            tol = 10 / px
+            for end in (1, 2):
+                if o and math.hypot(p[0] - o[f'x{end}'], p[1] - o[f'y{end}']) < tol:
+                    self.drag = dict(kind='obstend', o=o, end=end)
+                    return
         if self.sel and self.sel['t'] == 'wall':
             w = next((x for x in lab.M['walls'] if x['id'] == self.sel['id']), None)
             tol = 10 / px
@@ -214,6 +242,9 @@ class Session(QObject):
         elif h and h['t'] == 'wall':
             w = next(x for x in lab.M['walls'] if x['id'] == h['id'])
             self.drag = dict(kind='wall', w=w, p0=p, c=dict(w))
+        elif h and h['t'] == 'obst':
+            o = next(x for x in lab.M['obst'] if x['id'] == h['id'])
+            self.drag = dict(kind='obst', o=o, p0=p, c=dict(o))
         self.tab_requested.emit('props')
         self.sel_changed.emit()
 
@@ -232,6 +263,23 @@ class Session(QObject):
             elif abs(dy) < abs(dx) * 0.15:
                 y = drag['y1']
             drag['x2'], drag['y2'] = x, y
+        elif k == 'newobst':
+            x, y = snap(p[0]), snap(p[1])
+            if OBST[drag['obst']]['shape'] == 'line':
+                dx, dy = x - drag['x1'], y - drag['y1']
+                if abs(dx) < abs(dy) * 0.15:
+                    x = drag['x1']
+                elif abs(dy) < abs(dx) * 0.15:
+                    y = drag['y1']
+            drag['x2'], drag['y2'] = x, y
+        elif k == 'obst':
+            dx, dy = snap(p[0] - drag['p0'][0]), snap(p[1] - drag['p0'][1])
+            c, o = drag['c'], drag['o']
+            o.update(x1=c['x1'] + dx, y1=c['y1'] + dy, x2=c['x2'] + dx, y2=c['y2'] + dy)
+            lab.dirty = True
+        elif k == 'obstend':
+            drag['o'][f"x{drag['end']}"], drag['o'][f"y{drag['end']}"] = snap(p[0]), snap(p[1])
+            lab.dirty = True
         elif k == 'dev':
             d = drag['d']
             d.x = clamp(snap(p[0] + drag['ox']), 0.5, WM - .5)
@@ -260,6 +308,16 @@ class Session(QObject):
             if math.hypot(drag['x2'] - drag['x1'], drag['y2'] - drag['y1']) >= 0.5:
                 lab.add_wall(drag['x1'], drag['y1'], drag['x2'], drag['y2'], drag['mat'])
                 self.changed(True)
+            return
+        if drag['kind'] == 'newobst':
+            big = math.hypot(drag['x2'] - drag['x1'], drag['y2'] - drag['y1']) >= 0.5
+            if big and (OBST[drag['obst']]['shape'] == 'line' or (abs(drag['x2'] - drag['x1']) >= .5 and abs(drag['y2'] - drag['y1']) >= .5)):
+                o = lab.add_obst(drag['obst'], drag['x1'], drag['y1'], drag['x2'], drag['y2'])
+                self.sel = {'t': 'obst', 'id': o['id']}
+                self.set_tool('select')
+                self.changed(True)
+                self.tab_requested.emit('props')
+                self.sel_changed.emit()
             return
         if drag['kind'] == 'dev' and drag['moved'] and drag['d'].route and len(drag['d'].route) >= 2:
             d = drag['d']

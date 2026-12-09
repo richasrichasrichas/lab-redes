@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QSlider, QVBoxLayout, QWidget)
 
+from labredes.levels import OBST, RX_H
 from labredes.constants import (FILLS, wall_db, ASSOC_MIN, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
                                 RATES, SECS, ALL79)
 from labredes.model import (can_move, has_pmf, is_ap, is_bt, is_client, is_noise, is_wired, sec_of, ssid_of)
@@ -126,6 +127,9 @@ class PropsPane(QScrollArea):
         setattr(d, p, v)
         if p == 'band':
             d.ch = 36 if v == '5' else 6
+        if p == 'lv':
+            lab.set_view_level(v)                    # o aparelho vai para o nível novo e a tela acompanha
+            self.ss.level_changed.emit()
         if p != 'name':
             lab.dirty = True
         if p in ('mmode', 'mspeed'):
@@ -154,6 +158,30 @@ class PropsPane(QScrollArea):
                        f"Comprimento: <b>{fmt(math.hypot(w['x2'] - w['x1'], w['y2'] - w['y1']), 1)} m</b>. Arraste a parede para mover, ou as pontas para esticar.")
             self._buttons(('Apagar parede', ss.del_sel))
             return
+        if sel['t'] == 'obst':
+            o = next((x for x in lab.M['obst'] if x['id'] == sel['id']), None)
+            if not o:
+                return
+            lvl = lab.level(o.get('lv', 0))
+            self._title(OBST.get(o['kind'], {}).get('name', 'Obstáculo'))
+
+            def seto(k, v):
+                o[k] = v
+                if k in ('z0', 'z1'):
+                    o['z1'] = max(o['z1'], o['z0'])
+                lab.dirty = True
+                self.ss.plan_changed.emit(False)
+            self._slider(lambda v: f'Base: {fmt(v, 2)} m acima do piso de “{lvl["name"]}”', 0, int(lvl['h'] * 100), o['z0'], lambda v: seto('z0', round(v, 2)), scale=100)
+            self._slider(lambda v: f'Topo: {fmt(v, 2)} m', 0, int(lvl['h'] * 100), o['z1'], lambda v: seto('z1', round(v, 2)), scale=100)
+            if o['shape'] == 'line':
+                self._slider(lambda v: f'Largura: {fmt(v, 2)} m', 5, 200, o['w'], lambda v: seto('w', round(v, 2)), scale=100)
+            self._slider(lambda v: f'Perda ao atravessar em 2,4 GHz: {fmt(v, 1)} dB', 0, 400, o['db24'], lambda v: seto('db24', round(v, 1)), scale=10)
+            self._slider(lambda v: f'Perda ao atravessar em 5 GHz: {fmt(v, 1)} dB', 0, 400, o['db5'], lambda v: seto('db5', round(v, 1)), scale=10)
+            self._note('O obstáculo só atrapalha o sinal que passa por ele na altura certa: um AP acima do forro (altura maior que a base) '
+                       'atravessa o forro para chegar aos aparelhos abaixo; um duto alto não bloqueia o que passa por baixo. '
+                       'Altura dos aparelhos: painel de cada aparelho. Arraste para mover, ou as pontas para esticar.')
+            self._buttons(('Apagar', ss.del_sel))
+            return
         if sel['t'] == 'cable':
             k = next((x for x in lab.M['cables'] if x['id'] == sel['id']), None)
             if not k:
@@ -171,6 +199,10 @@ class PropsPane(QScrollArea):
         role = k.get('role')
         self._title(k['label'])
         self._line('Nome', d.name, lambda t: self._set_dev(d, 'name', t), 20)
+        if len(lab.M['levels']) > 1:
+            self._combo('Nível', [(l['id'], f"{l['name']} (cota {l['z']:g} m)") for l in lab.M['levels']], lab.dev_lv(d), lambda v: self._set_dev(d, 'lv', int(v)))
+        self._slider(lambda v: f'Altura: {fmt(v, 1)} m acima do piso (o mapa de calor é a {fmt(RX_H, 1)} m)', 0, 60, RX_H if d.z is None else d.z,
+                     lambda v: self._set_dev(d, 'z', round(v, 1)), scale=10)
         if role == 'ap':
             sec = sec_of(d)
             self._check('Ligado', d.on is not False, lambda v: self._set_dev(d, 'on', v))

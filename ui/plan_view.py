@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from labredes.constants import FILLS, BT_THR, GX, GY, HM, KINDS, MATS, PD, WM
 from labredes.heatmap import RAMPS
+from labredes.levels import OBST
 from labredes.model import is_ap, is_client, is_noise, is_rogue, can_move
 from labredes.propagation import ch_name
 from labredes.util import clamp, fmt, thr_of
@@ -112,7 +113,8 @@ class PlanView(QWidget):
             c.smoothing(ss.layer != 'cell')
             c.drawImage(self._heat_image(), 0, 0, CW, CH)
         c.smoothing(True)
-        u = lab.M.get('under')
+        lvn = lab.M['lv']
+        u = lab.M['under'].get(str(lvn))
         if u and u.get('visible', True):               # planta baixa importada: o traço fica por cima do mapa de calor
             c.globalAlpha = u.get('opacity', .55)
             c.drawImage(self._under_image(u), u['x'] * PX, u['y'] * PX, u['w'] * PX, u['h'] * PX)
@@ -132,6 +134,11 @@ class PlanView(QWidget):
                 c.globalAlpha = 1
         # paredes
         for w in lab.M['walls']:
+            if w.get('lv', 0) != lvn:                      # paredes de outros níveis: só um traço fraco, para alinhar
+                c.strokeStyle, c.lineWidth, c.globalAlpha = C.mute, 1.5, .28
+                c.beginPath(); c.moveTo(w['x1'] * PX, w['y1'] * PX); c.lineTo(w['x2'] * PX, w['y2'] * PX); c.stroke()
+                c.globalAlpha = 1
+                continue
             m = MATS[w['mat']]
             on = sel and sel['t'] == 'wall' and sel['id'] == w['id']
             c.strokeStyle, c.lineWidth, c.lineCap = m['col'], m['w'] + (3 if on else 0), 'butt'
@@ -143,6 +150,31 @@ class PlanView(QWidget):
             if on:
                 c.fillStyle, c.strokeStyle, c.lineWidth = C.bg, C.ink, 2
                 for x, y in ((w['x1'], w['y1']), (w['x2'], w['y2'])):
+                    c.beginPath(); c.arc(x * PX, y * PX, 7, 0, 7); c.fill(); c.stroke()
+        # obstáculos 3D do nível: forro (área), duto, tubulação, viga (traçados)
+        for o in lab.M['obst']:
+            if o.get('lv', 0) != lvn:
+                continue
+            kc = OBST.get(o['kind'], OBST['duct'])['col']
+            on = sel and sel['t'] == 'obst' and sel['id'] == o['id']
+            if o['shape'] == 'rect':
+                x0, y0, x1, y1 = min(o['x1'], o['x2']) * PX, min(o['y1'], o['y2']) * PX, max(o['x1'], o['x2']) * PX, max(o['y1'], o['y2']) * PX
+                c.globalAlpha = .22
+                c.fillStyle = kc
+                c.fillRect(x0, y0, x1 - x0, y1 - y0)
+                c.globalAlpha = 1
+                c.strokeStyle, c.lineWidth = kc, 3 if on else 1.8
+                c.setLineDash([8, 5]); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.stroke(); c.setLineDash([])
+                c.text(OBST.get(o['kind'], {}).get('name', 'Obstáculo') + f" · {fmt(o['z0'], 1)} m", (x0 + x1) / 2, (y0 + y1) / 2, size=11, weight=700, col=kc)
+            else:
+                c.strokeStyle, c.lineWidth, c.lineCap = kc, max(3, (o.get('w') or .1) * PX) + (3 if on else 0), 'butt'
+                c.globalAlpha = .75
+                c.beginPath(); c.moveTo(o['x1'] * PX, o['y1'] * PX); c.lineTo(o['x2'] * PX, o['y2'] * PX); c.stroke()
+                c.globalAlpha = 1
+                c.text(OBST.get(o['kind'], {}).get('name', 'Obstáculo'), (o['x1'] + o['x2']) / 2 * PX, (o['y1'] + o['y2']) / 2 * PX - 10, size=10, weight=700, col=kc)
+            if on:
+                c.fillStyle, c.strokeStyle, c.lineWidth = C.bg, C.ink, 2
+                for x, y in ((o['x1'], o['y1']), (o['x2'], o['y2'])):
                     c.beginPath(); c.arc(x * PX, y * PX, 7, 0, 7); c.fill(); c.stroke()
         # cabos
         for k in lab.M['cables']:
@@ -254,6 +286,13 @@ class PlanView(QWidget):
         small = CW < 640
         for d in lab.devs:
             x, y = d.x * PX, d.y * PX
+            if lab.dev_lv(d) != lvn:                       # aparelho de outro nível: marca fraca com o nome do nível
+                c.globalAlpha = .35
+                c.strokeStyle, c.lineWidth = dev_color(lab, d), 2
+                c.beginPath(); c.arc(x, y, s * .8, 0, 7); c.stroke()
+                c.text(f"{d.name} · {lab.level(lab.dev_lv(d))['name']}", x, y + s * 1.6, size=10, weight=600)
+                c.globalAlpha = 1
+                continue
             on = sel and sel['t'] == 'dev' and sel['id'] == d.id
             if on or (pending and pending['id'] == d.id):
                 c.fillStyle = qc(C.amber, .35)
@@ -311,6 +350,16 @@ class PlanView(QWidget):
             c.beginPath(); c.moveTo(drag['x1'] * PX, drag['y1'] * PX); c.lineTo(drag['x2'] * PX, drag['y2'] * PX); c.stroke()
             c.globalAlpha = 1
             c.text(f"{fmt(math.hypot(drag['x2'] - drag['x1'], drag['y2'] - drag['y1']), 1)} m", drag['x2'] * PX + 20, drag['y2'] * PX - 10, weight=700)
+        if drag and drag['kind'] == 'newobst':
+            o = OBST[drag['obst']]
+            c.strokeStyle, c.fillStyle, c.globalAlpha = o['col'], o['col'], .6
+            if o['shape'] == 'rect':
+                c.lineWidth = 2
+                c.fillRect(min(drag['x1'], drag['x2']) * PX, min(drag['y1'], drag['y2']) * PX, abs(drag['x2'] - drag['x1']) * PX, abs(drag['y2'] - drag['y1']) * PX)
+            else:
+                c.lineWidth = max(3, o['w'] * PX)
+                c.beginPath(); c.moveTo(drag['x1'] * PX, drag['y1'] * PX); c.lineTo(drag['x2'] * PX, drag['y2'] * PX); c.stroke()
+            c.globalAlpha = 1
         if pending and ss.mouse and pending['kind'] != 'route':
             a = lab.by_id(pending['id'])
             if a:
