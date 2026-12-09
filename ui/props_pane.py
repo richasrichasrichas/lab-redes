@@ -6,7 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QSlider, QVBoxLayout, QWidget)
 
-from labredes.constants import (ASSOC_MIN, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
+from labredes.constants import (FILLS, wall_db, ASSOC_MIN, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
                                 RATES, SECS, ALL79)
 from labredes.model import (can_move, has_pmf, is_ap, is_bt, is_client, is_noise, is_wired, sec_of, ssid_of)
 from labredes.propagation import ch_name
@@ -147,8 +147,11 @@ class PropsPane(QScrollArea):
                 return
             self._title('Parede')
             self._combo('Material', [(k, f"{m['name']} ({m['l24']} dB em 2,4 · {m['l5']} dB em 5 GHz)") for k, m in MATS.items()], w['mat'],
-                        lambda v: (w.__setitem__('mat', v), self._touch()))
-            self._note(f"Comprimento: <b>{fmt(math.hypot(w['x2'] - w['x1'], w['y2'] - w['y1']), 1)} m</b>. Arraste a parede para mover, ou as pontas para esticar.")
+                        lambda v: (w.__setitem__('mat', v), self._touch(True)))
+            self._combo('Enchimento', [(k, f"{f['name']} (+{f['l24']:g} dB em 2,4 · +{f['l5']:g} dB em 5 GHz)") for k, f in FILLS.items()],
+                        w.get('fill') or 'none', lambda v: (w.pop('fill', None) if v == 'none' else w.__setitem__('fill', v), self._touch(True)))
+            self._note(f"Perda total: <b>{fmt(wall_db(w, 'l24'), 1)} dB</b> em 2,4 GHz · <b>{fmt(wall_db(w, 'l5'), 1)} dB</b> em 5 GHz. "
+                       f"Comprimento: <b>{fmt(math.hypot(w['x2'] - w['x1'], w['y2'] - w['y1']), 1)} m</b>. Arraste a parede para mover, ou as pontas para esticar.")
             self._buttons(('Apagar parede', ss.del_sel))
             return
         if sel['t'] == 'cable':

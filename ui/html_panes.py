@@ -1,7 +1,7 @@
 """Painéis só de leitura (Diagnóstico, Estatísticas, Eventos, PDUs), gerados como HTML."""
 from html import escape as esc
 
-from labredes.constants import NOISE, ED, PD, WIRED_US, MATS
+from labredes.constants import NOISE, ED, PD, WIRED_US, MATS, FILLS
 from labredes.model import is_ap, is_client, is_bt
 from labredes.util import clamp, fmt, dBm
 from .helpers import dev_color
@@ -122,6 +122,8 @@ def pdu_html(lab):
 
 def env_html():
     rows = ''.join(f'<tr><td><span style="color:{m["col"]};">■</span> {m["name"]}</td><td>{m["l24"]} dB</td><td>{m["l5"]} dB</td></tr>' for m in MATS.values())
+    frows = ''.join(f'<tr><td>{f["name"]}</td><td>+{f["l24"]:g} dB</td><td>+{f["l5"]:g} dB</td></tr>' for k, f in FILLS.items() if k != 'none')
     return (f'<p style="color:{C.mute};">Perda = 20·log(f) − 27,55 + 10·n·log(d) + paredes. Ruído de fundo {dBm(NOISE)} em 20 MHz. Detecção de preâmbulo a {dBm(PD)}; detecção de energia a {dBm(ED)}.</p>'
             f'<h4>Paredes (perda por travessia)</h4><table cellspacing=0 cellpadding=3><tr><th align=left>Material</th><th>2,4 GHz</th><th>5 GHz</th></tr>{rows}</table>'
-            f'<p style="color:{C.mute};">Valores típicos de medições; paredes reais variam bastante.</p>')
+            f'<h4>Enchimento do miolo (soma à perda do material)</h4><table cellspacing=0 cellpadding=3><tr><th align=left>Enchimento</th><th>2,4 GHz</th><th>5 GHz</th></tr>{frows}</table>'
+            f'<p style="color:{C.mute};">Valores típicos de medições; paredes reais variam bastante. Lãs e placas quase não atenuam o Wi‑Fi; só folha de alumínio reflete.</p>')

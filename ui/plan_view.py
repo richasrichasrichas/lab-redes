@@ -6,7 +6,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QCursor, QImage, QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from labredes.constants import BT_THR, GX, GY, HM, KINDS, MATS, PD, WM
+from labredes.constants import FILLS, BT_THR, GX, GY, HM, KINDS, MATS, PD, WM
 from labredes.heatmap import RAMPS
 from labredes.model import is_ap, is_client, is_noise, is_rogue, can_move
 from labredes.propagation import ch_name
@@ -136,6 +136,10 @@ class PlanView(QWidget):
             on = sel and sel['t'] == 'wall' and sel['id'] == w['id']
             c.strokeStyle, c.lineWidth, c.lineCap = m['col'], m['w'] + (3 if on else 0), 'butt'
             c.beginPath(); c.moveTo(w['x1'] * PX, w['y1'] * PX); c.lineTo(w['x2'] * PX, w['y2'] * PX); c.stroke()
+            fc = FILLS.get(w.get('fill') or 'none')['col']
+            if fc:                                           # miolo preenchido: faixa clara por dentro da parede
+                c.strokeStyle, c.lineWidth = fc, max(1.5, m['w'] - 3)
+                c.beginPath(); c.moveTo(w['x1'] * PX, w['y1'] * PX); c.lineTo(w['x2'] * PX, w['y2'] * PX); c.stroke()
             if on:
                 c.fillStyle, c.strokeStyle, c.lineWidth = C.bg, C.ink, 2
                 for x, y in ((w['x1'], w['y1']), (w['x2'], w['y2'])):
