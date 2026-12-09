@@ -157,12 +157,14 @@ class PlantMixin:
 
     def to_json(self):
         M = self.M
-        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'])
+        return dict(devs=[d.to_json() for d in M['devs']], walls=M['walls'], cables=M['cables'], env=M['env'], seq=M['seq'], under=M.get('under'))
 
     def from_json(self, data):
         devs = []
         for o in data['devs']:
             o = dict(o)
             devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
-        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1))
+        under = data.get('under')
+        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1),
+                      under=dict(under) if isinstance(under, dict) and under.get('png') else None)       # planta de fundo importada
         self._reindex()

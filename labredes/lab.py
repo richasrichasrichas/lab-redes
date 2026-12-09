@@ -21,7 +21,7 @@ from .traffic import TrafficMixin
 class Lab(PlantMixin, PropagationMixin, SecurityMixin, HeatmapMixin, AssociationMixin, AirspaceMixin,
           MacMixin, EventsMixin, MobilityMixin, PduMixin, DiagnosticsMixin, TimeTravelMixin, BluetoothMixin, MicrowaveMixin, TrafficMixin, EngineMixin):
     def __init__(self):
-        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1)
+        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1, under=None)
         self._dm = {}
         self.S = None
         self.ASSOC, self.DEAUTH = {}, {}

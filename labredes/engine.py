@@ -56,7 +56,7 @@ class EngineMixin:
                 self.pdu_forward(m['p'])
 
     def load(self, builder=None, data=None):
-        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1)
+        self.M = dict(devs=[], walls=[], cables=[], env={'n': 3}, seq=1, under=None)
         self._dm = {}
         if data:
             self.from_json(data)
