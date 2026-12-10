@@ -153,7 +153,7 @@ assert dwg.load_dwg(dwg_file).total() == clean.total()                          
 os.environ['LAB_DWG_CONVERTER'] = fake('fake_oda', f"a = sys.argv\nassert a[3:7] == ['ACAD2018', 'DXF', '0', '1'] and os.path.isfile(os.path.join(a[1], 'desenho.dwg')), a\nshutil.copy({dxf_path!r}, os.path.join(a[2], 'desenho.dxf'))")
 assert dwg.find_converter()[0] == 'oda'
 assert dwg.load_dwg(dwg_file).total() == clean.total()                                # conversor no estilo ODA
-os.environ['LAB_DWG_CONVERTER'] = fake('fake_quebrado_dwg2dxf', "sys.stderr.write('erro interno do conversor\\n'); sys.exit(1)")
+os.environ['LAB_DWG_CONVERTER'] = fake('fake_quebrado_dwg2dxf', "sys.stderr.buffer.write(b'erro interno do conversor \\x81\\xff\\n'); sys.exit(1)")
 try:
     dwg.load_dwg(dwg_file); raise SystemExit('aceitou conversão que não gerou DXF')
 except dwg.DwgError as e:

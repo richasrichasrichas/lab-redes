@@ -56,7 +56,7 @@ def find_converter():
 def _run(cmd, timeout):
     flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=flags)
+        return subprocess.run(cmd, capture_output=True, text=True, errors='replace', timeout=timeout, creationflags=flags)
     except subprocess.TimeoutExpired as e:
         raise DwgError(f'O conversor demorou mais de {timeout} s e foi interrompido.') from e
     except OSError as e:
