@@ -143,7 +143,10 @@ def fake(name, body):
     p = os.path.join(tmp, name)
     open(p, 'w').write(f'#!{sys.executable}\nimport sys, shutil, os\n{body}\n')
     os.chmod(p, os.stat(p).st_mode | stat.S_IEXEC)
-    return p
+    if sys.platform != 'win32':
+        return p
+    open(p + '.cmd', 'w').write(f'@"{sys.executable}" "%~dp0{name}" %*\n')        # o Windows ignora o "#!": precisa de um .cmd
+    return p + '.cmd'
 os.environ['LAB_DWG_CONVERTER'] = fake('fake_dwg2dxf', f"a = sys.argv\nassert a[1] == '-y' and a[2] == '-o' and a[4].endswith('.dwg'), a\nshutil.copy({dxf_path!r}, a[3])")
 assert dwg.find_converter()[0] == 'libredwg'
 assert dwg.load_dwg(dwg_file).total() == clean.total()                                # conversor no estilo LibreDWG
