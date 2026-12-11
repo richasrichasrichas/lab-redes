@@ -1,4 +1,4 @@
-[← Voltar ao README](../README.md)
+[← Documentação](README.md)
 
 # Níveis, obstáculos 3D e materiais
 

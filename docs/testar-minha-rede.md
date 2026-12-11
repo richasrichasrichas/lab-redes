@@ -1,4 +1,4 @@
-[← Voltar ao README](../README.md)
+[← Documentação](README.md)
 
 # Testar minha rede
 
