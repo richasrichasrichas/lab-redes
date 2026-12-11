@@ -18,7 +18,6 @@ os.environ['XDG_CONFIG_HOME'] = os.path.join(tmp, 'cfg')
 import make_examples as ex
 
 from floorplan import dwg, geometry
-from floorplan import walls as W
 from floorplan.dxf import DxfError, is_wall_layer, load_dxf
 from labredes import Lab
 from labredes.constants import CELL, GX, GY, MATS
@@ -105,18 +104,6 @@ assert set(plan.layers) == {'A-WALL', 'A-DOOR', 'A-FURN'}, plan.layers.keys()   
 assert plan.units_m == .001 and plan.units_name == 'mm'
 assert abs((plan.core[2] - plan.core[0]) - 40800) < 50 and plan.extent[2] > 800000       # o traço perdido em 900 000 não conta no recorte
 assert is_wall_layer('A-WALL') and is_wall_layer('PAREDES') and is_wall_layer('Muro') and not is_wall_layer('A-DOOR')
-ws, st = W.extract_walls(plan, ['A-WALL'], plan.core, .001, 0, 0)
-assert st['raw'] == 18 and st['kept'] == 9, st                                            # 18 traços (duas faces) viram 9 paredes
-assert all(s[0] == s[2] or s[1] == s[3] for s in ws), 'paredes ortogonais precisam ficar alinhadas ao eixo'
-assert abs(sum(math.hypot(s[2] - s[0], s[3] - s[1]) for s in ws) - (2 * (40 + 24) + 2 * (9 + 12) + 40)) < 6      # 128 m de perímetro + 42 m de divisórias + 40 m de corredor
-_, st2 = W.extract_walls(plan, ['A-WALL'], plan.core, .001, 0, 0, merge_double=False)
-assert st2['kept'] == 18
-assert W.extract_walls(plan, ['A-DOOR'], plan.core, .001, 0, 0)[1]['raw'] == 0           # arcos (portas) nunca viram parede
-assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 0, 0, max_walls=5)[1]['truncated']
-assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 100, 100)[1]['kept'] == 0     # tudo fora da planta
-assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 40, 20)[1]['kept'] > 0       # parte dentro: recorta
-for w in W.extract_walls(plan, ['A-WALL'], plan.core, .001, 40, 20)[0]:
-    assert min(w[0], w[2]) >= 0 and max(w[0], w[2]) <= 60 and min(w[1], w[3]) >= 0 and max(w[1], w[3]) <= 36
 open(os.path.join(tmp, 'ruim.dxf'), 'w').write('isto não é um DXF')
 try:
     load_dxf(os.path.join(tmp, 'ruim.dxf')); raise SystemExit('leu DXF inválido')
@@ -218,13 +205,13 @@ from ui.main_window import MainWindow
 
 QMessageBox.warning = staticmethod(lambda *a, **k: None)
 lab = Lab(); w = MainWindow(lab); w.show()
-d = FloorplanDialog(w, existing_walls=1)
+d = FloorplanDialog(w)
 assert not d.load_path(os.path.join(tmp, 'p.dwg')) or True                                     # sem conversor no PATH real: só não pode quebrar
-assert d.load_path(stray_path) and abs(d.width.value() - 40.8) < .1 and not d.make_walls.isChecked() and not d.wall_box.isVisibleTo(d)
+assert d.load_path(stray_path) and abs(d.width.value() - 40.8) < .1
 d.crop.setChecked(False); assert d.width.value() > 800                                         # sem o recorte o traço perdido encolhe tudo
 d.crop.setChecked(True); assert abs(d.width.value() - 40.8) < .1                              # a escala (mm) se mantém ao religar
 d._import(); res = d.result_data
-assert res['walls'] == [] and res['under']['name'] == 'e-stray.dxf' and not res['replace_walls']
+assert 'walls' not in res and res['under']['name'] == 'e-stray.dxf'      # só referência: nunca cria paredes
 n = len(lab.M['walls']); before = w.plan.grab().toImage()
 w.apply_floorplan(res); app.processEvents()
 assert len(lab.M['walls']) == n and lab.M['under']['0'] and w.under_chk.isVisibleTo(w)
@@ -233,7 +220,7 @@ w.under_chk.setChecked(False); assert lab.M['under']['0']['visible'] is False
 w.under_chk.setChecked(True); w.under_op.setValue(100); assert lab.M['under']['0']['opacity'] == 1.0
 w.remove_underlay(); assert lab.M['under'] == {} and not w.under_chk.isVisibleTo(w)
 
-d = FloorplanDialog(w, existing_walls=0)
+d = FloorplanDialog(w)
 assert d.load_path(pdf_path) and d.kind == 'pdf' and d.plan is None and not d.layers.isVisibleTo(d)
 assert abs(d.px_.value() - (60 - d.width.value()) / 2) < .01                                  # PDF entra ajustado e centralizado
 d.width.setValue(20); d._set_mode('x')                                                          # calibrar: 2 pontos a 10 m, na verdade 5 m
@@ -242,7 +229,7 @@ d._calib_click(10, 10); d._calib_click(20, 10)
 assert abs(d.width.value() - 10.0) < .01 and not d.preview.calibrating
 d.width.setValue(70); assert 'passa da área' in d.warn.text()                                  # avisa quando passa da planta
 d._import(); r = d.result_data
-assert r['walls'] == [] and r['under']['w'] == 70 and not r['replace_walls']
-d2 = FloorplanDialog(w, existing_walls=3); d2.load_path(png); d2.rot.setCurrentIndex(1)
+assert 'walls' not in r and r['under']['w'] == 70
+d2 = FloorplanDialog(w); d2.load_path(png); d2.rot.setCurrentIndex(1)
 assert d2.kind == 'img' and abs(d2._aspect() - la.width() / la.height()) < .01                  # girar 90° troca a proporção
 print('plantas: tudo certo')

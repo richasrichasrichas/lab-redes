@@ -316,7 +316,7 @@ class MainWindow(QMainWindow):
         if self.blue.state in ('waiting', 'active'):
             QMessageBox.information(self, 'Rodada em andamento', 'Encerre a rodada de Blue Team antes de importar uma planta.')
             return
-        dlg = FloorplanDialog(self, existing_walls=len(self.lab.M['walls']))
+        dlg = FloorplanDialog(self)
         if dlg.exec() and dlg.result_data:
             self.apply_floorplan(dlg.result_data)
 
@@ -364,19 +364,14 @@ class MainWindow(QMainWindow):
         self.save()
 
     def apply_floorplan(self, res):
-        """Põe o desenho de fundo na planta e, se pedido, as paredes extraídas dele."""
+        """Põe o desenho importado de fundo da planta (só referência: nunca cria paredes)."""
         lab = self.lab
         lab.M['under'][str(lab.M['lv'])] = res['under']          # cada nível tem o seu fundo
-        if res.get('replace_walls'):
-            lab.M['walls'] = []
-        for x1, y1, x2, y2 in res.get('walls', []):
-            lab.add_wall(x1, y1, x2, y2, res.get('material', 'brick'))
         self.ss.sel = None
         lab.dirty = True
         self._sync_under()
-        n = len(res.get('walls', []))
         self.tip.setText(f'<b>Planta importada.</b> “{esc(res["under"]["name"])}” está de fundo na escala certa'
-                         + (f' e {n} paredes foram criadas a partir do desenho.' if n else '. Desenhe as paredes por cima com as ferramentas de parede.')
+                         + '. Desenhe as paredes por cima com as ferramentas de parede.'
                          + ' Posicione os APs e use a camada “Sinal” do mapa de calor para estudar a cobertura.')
         self.plan.update()
         self.save()

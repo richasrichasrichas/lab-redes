@@ -1,7 +1,7 @@
 """Importar planta baixa (PDF, DXF, DWG, imagem) para usar de fundo no estudo de mapeamento de APs."""
 import os
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import (
     QApplication,
@@ -28,8 +28,6 @@ from PyQt6.QtWidgets import (
 from floorplan import geometry
 from floorplan.dwg import DwgError, load_dwg
 from floorplan.dxf import DxfError, is_wall_layer, load_dxf
-from floorplan.walls import extract_walls
-from labredes.constants import MATS
 
 from . import floorplan_render as fr
 from .theme import C, bind_css, qc
@@ -44,7 +42,7 @@ class Preview(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.img, self.x, self.y, self.w, self.h, self.opacity = None, 0.0, 0.0, 10.0, 6.0, .55
-        self.walls, self.points, self.calibrating = [], [], False
+        self.points, self.calibrating = [], False
         self.setMinimumWidth(520)
         self.setCursor(Qt.CursorShape.ArrowCursor)
 
@@ -68,9 +66,6 @@ class Preview(QWidget):
             p.setOpacity(max(.1, self.opacity))
             p.drawImage(QRectF(self.x * k, self.y * k, self.w * k, self.h * k), self.img)
             p.setOpacity(1)
-        p.setPen(QPen(QColor(C.red), 2.2))
-        for x1, y1, x2, y2 in self.walls:
-            p.drawLine(QPointF(x1 * k, y1 * k), QPointF(x2 * k, y2 * k))
         if self.points:
             p.setPen(QPen(QColor(C.blue), 2))
             p.setBrush(QColor(C.blue))
@@ -91,7 +86,7 @@ class Preview(QWidget):
 
 
 class FloorplanDialog(QDialog):
-    def __init__(self, parent=None, existing_walls=0):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle('Importar planta baixa')
         self.resize(1180, 760)
@@ -99,7 +94,6 @@ class FloorplanDialog(QDialog):
         self.kind = self.plan = self.raw = None
         self.pages, self.path, self.unit_scale = [], '', 1.0
         self.img = None
-        self._walls_timer = QTimer(self, singleShot=True, interval=250, timeout=self._compute_walls)
         outer = QHBoxLayout(self)
 
         left = QVBoxLayout()
@@ -145,9 +139,8 @@ class FloorplanDialog(QDialog):
         form.addWidget(self.page_row)
 
         self.layers = QTreeWidget()
-        self.layers.setColumnCount(4)
-        self.layers.setHeaderLabels(['Camada', 'Mostrar', 'Parede', 'Linhas'])
-        self.layers.setColumnHidden(2, True)
+        self.layers.setColumnCount(3)
+        self.layers.setHeaderLabels(['Camada', 'Mostrar', 'Linhas'])
         self.layers.setRootIsDecorated(False)
         self.layers.setMinimumHeight(150)
         self.layers.itemChanged.connect(self._layers_changed)
@@ -207,43 +200,6 @@ class FloorplanDialog(QDialog):
         bind_css(self.warn, lambda: f'color:{C.red}; font-size:12px;')
         form.addWidget(self.warn)
 
-        self.wall_box = QWidget()
-        wb = QVBoxLayout(self.wall_box)
-        wb.setContentsMargins(0, 4, 0, 0)
-        self.make_walls = QCheckBox('Criar paredes a partir das camadas marcadas')
-        self.make_walls.toggled.connect(self._walls_dirty)
-        wb.addWidget(self.make_walls)
-        wr = QHBoxLayout()
-        self.mat = QComboBox()
-        for k, m in MATS.items():
-            self.mat.addItem(m['name'], k)
-        self.mat.setCurrentIndex(self.mat.findData('brick'))
-        self.merge = QCheckBox('Unir os dois traços de cada parede')
-        self.merge.setChecked(True)
-        self.merge.setToolTip('Paredes desenhadas com espessura têm duas linhas; ligado, viram uma só no meio')
-        self.merge.toggled.connect(self._walls_dirty)
-        wr.addWidget(QLabel('Material'))
-        wr.addWidget(self.mat)
-        wr.addWidget(self.merge)
-        wb.addLayout(wr)
-        mr = QHBoxLayout()
-        mr.addWidget(QLabel('No máximo'))
-        self.max_walls = QSpinBox()
-        self.max_walls.setRange(20, 800)
-        self.max_walls.setValue(400)
-        self.max_walls.setSuffix(' paredes')
-        self.max_walls.valueChanged.connect(self._walls_dirty)
-        mr.addWidget(self.max_walls)
-        mr.addStretch(1)
-        wb.addLayout(mr)
-        self.replace = QCheckBox(f'Substituir as {existing_walls} paredes atuais')
-        self.replace.setVisible(existing_walls > 0)
-        wb.addWidget(self.replace)
-        self.wall_info = QLabel()
-        self.wall_info.setWordWrap(True)
-        bind_css(self.wall_info, lambda: f'color:{C.mute}; font-size:12px;')
-        wb.addWidget(self.wall_info)
-        form.addWidget(self.wall_box)
         form.addStretch(1)
 
         sc = QScrollArea()
@@ -308,7 +264,6 @@ class FloorplanDialog(QDialog):
         cad = self.plan is not None
         self.page_row.setVisible(self.kind == 'pdf' and len(self.pages) > 1)
         self.layers.setVisible(cad)
-        self.wall_box.setVisible(False)                    # CAD também é só referência de fundo: nada de paredes automáticas
         self.lineart.setVisible(not cad)
         self.rot.setVisible(not cad)
         self.crop.setVisible(cad)
@@ -316,12 +271,11 @@ class FloorplanDialog(QDialog):
         self.layers.clear()
         if cad:
             for name in sorted(self.plan.layers, key=lambda n: (not is_wall_layer(n), n.lower())):
-                it = QTreeWidgetItem([name, '', '', str(self.plan.count(name))])
+                it = QTreeWidgetItem([name, '', str(self.plan.count(name))])
                 it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 it.setCheckState(1, Qt.CheckState.Checked)
-                it.setCheckState(2, Qt.CheckState.Checked if is_wall_layer(name) else Qt.CheckState.Unchecked)
                 self.layers.addTopLevelItem(it)
-            for i in range(4):
+            for i in range(3):
                 self.layers.resizeColumnToContents(i)
         self.layers.blockSignals(False)
         self.rebuild()
@@ -355,10 +309,6 @@ class FloorplanDialog(QDialog):
         return {self.layers.topLevelItem(i).text(0) for i in range(self.layers.topLevelItemCount())
                 if self.layers.topLevelItem(i).checkState(1) != Qt.CheckState.Checked}
 
-    def _walls_layers(self):
-        return [self.layers.topLevelItem(i).text(0) for i in range(self.layers.topLevelItemCount())
-                if self.layers.topLevelItem(i).checkState(2) == Qt.CheckState.Checked]
-
     def rebuild(self, *_):
         if self.kind is None:
             return
@@ -377,8 +327,6 @@ class FloorplanDialog(QDialog):
     def _layers_changed(self, item, col):
         if col == 1:
             self.rebuild()
-        elif col == 2:
-            self._walls_dirty()
 
     def _crop_changed(self):
         s = self.unit_scale                    # a escala (m por unidade do desenho) não muda ao recortar: o tamanho é que muda
@@ -411,7 +359,6 @@ class FloorplanDialog(QDialog):
                           'Mude a posição ou confira a escala.' if bad else '')
         if self.plan is not None:
             self.unit_scale = w / self._extent_w()
-            self._walls_dirty()
         self.preview.update()
 
     def _width_changed(self, _):
@@ -469,40 +416,13 @@ class FloorplanDialog(QDialog):
         self._set_mode(None)
         self.status.setText('Escala ajustada. Confira o resultado e, se preciso, calibre de novo com outra medida.')
 
-    # ---------- paredes ----------
-    def _walls_dirty(self, *_):
-        if self.plan is not None:
-            self._walls_timer.start()
-
-    def _compute_walls(self):
-        p = self.preview
-        if self.plan is None or not self.make_walls.isChecked():
-            p.walls = []
-            self.wall_info.setText('')
-            p.update()
-            return
-        walls, st = extract_walls(self.plan, self._walls_layers(), self._extent(), self.unit_scale, self.px_.value(), self.py_.value(),
-                                  self.merge.isChecked(), self.max_walls.value())
-        p.walls, self._walls, self._stats = walls, walls, st
-        txt = f'{st["kept"]} paredes (de {st["raw"]} traços).'
-        if st['truncated']:
-            txt += f' Havia {st["merged"]}: ficaram só as {st["kept"]} mais longas. Escolha menos camadas ou aumente o limite.'
-        elif st['kept'] > 250:
-            txt += ' Muitas paredes deixam o mapa de calor mais lento.'
-        if st['raw'] and not st['kept']:
-            txt = 'Nenhuma parede dentro da planta com essas camadas. Confira a escala, a posição e as camadas marcadas.'
-        self.wall_info.setText(txt + ' As paredes aparecem em vermelho na prévia.')
-        p.update()
-
     # ---------- importar ----------
     def _import(self):
         if self.img is None:
             return
-        walls = []
         w = self.width.value()
         h = w * self._aspect()
         self.result_data = dict(
             under=dict(png=fr.to_b64(self.img), x=round(self.px_.value(), 3), y=round(self.py_.value(), 3), w=round(w, 3), h=round(h, 3),
-                       opacity=self.opacity.value() / 100, visible=True, name=os.path.basename(self.path)),
-            walls=walls, material=self.mat.currentData(), replace_walls=self.replace.isChecked() and bool(walls))
+                       opacity=self.opacity.value() / 100, visible=True, name=os.path.basename(self.path)))
         self.accept()

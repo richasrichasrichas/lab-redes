@@ -165,8 +165,8 @@ w.side.props._set_dev(ap, 'lv', 0); assert ap.lv == 0 and lab.M['lv'] == 0      
 w.side.props._set_dev(ap, 'z', 2.6); assert ap.z == 2.6 and abs(lab.dev_z(ap) - 2.6) < 1e-9
 w.section.level_clicked.emit(n1); assert lab.M['lv'] == n1
 # fundo por nível
-w.apply_floorplan(dict(under=dict(png='eA==', x=0, y=0, w=10, h=5, opacity=.5, visible=True, name='cima.pdf'), walls=[(1, 1, 9, 1)], material='brick'))
-assert list(lab.M['under']) == [str(n1)] and lab.M['walls'][-1]['lv'] == n1
+w.apply_floorplan(dict(under=dict(png='eA==', x=0, y=0, w=10, h=5, opacity=.5, visible=True, name='cima.pdf')))
+assert list(lab.M['under']) == [str(n1)]
 w.choose_level(0); assert not w.under_chk.isVisibleTo(w); w.choose_level(n1); assert w.under_chk.isVisibleTo(w)
 # diálogo de níveis
 usage = {l['id']: 1 for l in lab.M['levels']}
