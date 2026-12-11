@@ -93,11 +93,29 @@ class PlanView(QWidget):
             p.end()
 
     def draw(self, c, now):
-        lab, ss = self.lab, self.ss
-        S = lab.S
-        CW, CH = self.width(), self.height()
-        PX = self.px = CW / WM
-        sel, pending, drag = ss.sel, ss.pending, ss.drag
+        self.px = self.width() / WM
+        self._draw_grid_and_heat(c)
+        self._draw_underlay(c)
+        self._draw_masks(c)
+        self._draw_walls(c)
+        self._draw_obstacles(c)
+        self._draw_cables(c)
+        self._draw_associations(c)
+        self._draw_routes(c)
+        self._draw_hidden_nodes(c)
+        self._draw_air(c, now)
+        s = self._draw_devices(c)
+        self._draw_flashes(c, s)
+        self._draw_previews(c)
+        self._draw_scale_bar(c)
+        # a dica fica num QLabel sobreposto (ver MainWindow)
+
+    def _draw_grid_and_heat(self, c):
+        """Grade e mapa de calor."""
+        ss = self.ss
+        CW = self.width()
+        CH = self.height()
+        PX = self.px
         c.fillStyle = C.soft
         c.fillRect(0, 0, CW, CH)
         c.strokeStyle, c.lineWidth = C.line, 1
@@ -111,12 +129,26 @@ class PlanView(QWidget):
             c.smoothing(ss.layer != 'cell')
             c.drawImage(self._heat_image(), 0, 0, CW, CH)
         c.smoothing(True)
+
+    def _draw_underlay(self, c):
+        """Planta baixa importada: o traço fica por cima do mapa de calor."""
+        lab = self.lab
+        PX = self.px
+        lvn = self.lab.M['lv']
         lvn = lab.M['lv']
         u = lab.M['under'].get(str(lvn))
         if u and u.get('visible', True):               # planta baixa importada: o traço fica por cima do mapa de calor
             c.globalAlpha = u.get('opacity', .55)
             c.drawImage(self._under_image(u), u['x'] * PX, u['y'] * PX, u['w'] * PX, u['h'] * PX)
             c.globalAlpha = 1
+
+    def _draw_masks(self, c):
+        """Alcance do aparelho selecionado e das transmissões no ar."""
+        lab = self.lab
+        S = self.lab.S
+        CW = self.width()
+        CH = self.height()
+        sel = self.ss.sel
         sd = lab.by_id(sel['id']) if sel and sel['t'] == 'dev' else None
         if sd and KINDS[sd.kind].get('role') and lab.spec(sd):
             c.globalAlpha = .9
@@ -130,7 +162,13 @@ class PlanView(QWidget):
                 c.globalAlpha = .55
                 c.drawImage(self._mask_image(d), 0, 0, CW, CH)
                 c.globalAlpha = 1
-        # paredes
+
+    def _draw_walls(self, c):
+        """Paredes."""
+        lab = self.lab
+        PX = self.px
+        sel = self.ss.sel
+        lvn = self.lab.M['lv']
         for w in lab.M['walls']:
             if w.get('lv', 0) != lvn:                      # paredes de outros níveis: só um traço fraco, para alinhar
                 c.strokeStyle, c.lineWidth, c.globalAlpha = C.mute, 1.5, .28
@@ -149,7 +187,13 @@ class PlanView(QWidget):
                 c.fillStyle, c.strokeStyle, c.lineWidth = C.bg, C.ink, 2
                 for x, y in ((w['x1'], w['y1']), (w['x2'], w['y2'])):
                     c.beginPath(); c.arc(x * PX, y * PX, 7, 0, 7); c.fill(); c.stroke()
-        # obstáculos 3D do nível: forro (área), duto, tubulação, viga (traçados)
+
+    def _draw_obstacles(self, c):
+        """Obstáculos 3D do nível: forro (área), duto, tubulação, viga (traçados)."""
+        lab = self.lab
+        PX = self.px
+        sel = self.ss.sel
+        lvn = self.lab.M['lv']
         for o in lab.M['obst']:
             if o.get('lv', 0) != lvn:
                 continue
@@ -174,7 +218,12 @@ class PlanView(QWidget):
                 c.fillStyle, c.strokeStyle, c.lineWidth = C.bg, C.ink, 2
                 for x, y in ((o['x1'], o['y1']), (o['x2'], o['y2'])):
                     c.beginPath(); c.arc(x * PX, y * PX, 7, 0, 7); c.fill(); c.stroke()
-        # cabos
+
+    def _draw_cables(self, c):
+        """Cabos."""
+        lab = self.lab
+        PX = self.px
+        sel = self.ss.sel
         for k in lab.M['cables']:
             a, b = lab.by_id(k['a']), lab.by_id(k['b'])
             if not a or not b:
@@ -187,7 +236,12 @@ class PlanView(QWidget):
                 c.fillStyle = C.green
                 c.beginPath(); c.arc((p_.x + (q_.x - p_.x) / L * 1.6) * PX, (p_.y + (q_.y - p_.y) / L * 1.6) * PX, 3.5, 0, 7); c.fill()
         c.lineCap = 'butt'
-        # associações
+
+    def _draw_associations(self, c):
+        """Associações cliente → AP."""
+        lab = self.lab
+        CW = self.width()
+        PX = self.px
         c.setLineDash([5, 6]); c.lineWidth = 2
         for cl in lab.CLIENTS:
             ap = lab.by_id(lab.ASSOC.get(cl.id))
@@ -201,7 +255,12 @@ class PlanView(QWidget):
             if shown and CW >= 640:
                 c.text('tráfego pelo atacante', (cl.x * .6 + ap.x * .4) * PX, (cl.y * .6 + ap.y * .4) * PX - 8, size=11, weight=700, col=C.red)
         c.setLineDash([])
-        # rotas
+
+    def _draw_routes(self, c):
+        """Rotas dos aparelhos móveis e pares Bluetooth."""
+        lab = self.lab
+        PX = self.px
+        sel = self.ss.sel
         for d in lab.devs:
             if not can_move(d) or not d.route or len(d.route) < 2:
                 continue
@@ -227,7 +286,12 @@ class PlanView(QWidget):
             c.strokeStyle, c.lineWidth = C.bt, 2
             c.setLineDash([2, 4])
             c.beginPath(); c.moveTo(a.x * PX, a.y * PX); c.lineTo(q.x * PX, q.y * PX); c.stroke(); c.setLineDash([])
-        # nós ocultos
+
+    def _draw_hidden_nodes(self, c):
+        """Nós ocultos."""
+        lab = self.lab
+        ss = self.ss
+        PX = self.px
         if ss.show_hidden:
             c.setLineDash([3, 5]); c.strokeStyle, c.lineWidth = C.red, 2.5
             CL = lab.CLIENTS
@@ -240,7 +304,13 @@ class PlanView(QWidget):
                         c.beginPath(); c.moveTo(a.x * PX, a.y * PX); c.lineTo(b.x * PX, b.y * PX); c.stroke()
                         c.text('oculto', (a.x + b.x) / 2 * PX, (a.y + b.y) / 2 * PX - 9, col=C.red, weight=700)
             c.setLineDash([])
-        # quadros no ar
+
+    def _draw_air(self, c, now):
+        """Quadros no ar."""
+        lab = self.lab
+        S = self.lab.S
+        CW = self.width()
+        PX = self.px
         if S:
             for t in S.air:
                 a = lab.by_id(t.src)
@@ -279,7 +349,16 @@ class PlanView(QWidget):
                     continue
                 f = clamp((S.t - m['t0']) / (m['t1'] - m['t0']), 0, 1)
                 _envelope(c, (a.x + (b.x - a.x) * f) * PX, (a.y + (b.y - a.y) * f) * PX, m['p'].color)
-        # aparelhos
+
+    def _draw_devices(self, c):
+        """Aparelhos."""
+        lab = self.lab
+        S = self.lab.S
+        CW = self.width()
+        PX = self.px
+        sel = self.ss.sel
+        pending = self.ss.pending
+        lvn = self.lab.M['lv']
         s = clamp(PX * 0.95, 9, 15)
         small = CW < 640
         for d in lab.devs:
@@ -323,7 +402,12 @@ class PlanView(QWidget):
                     c.text(t, x, y - s * 1.45 - 9, size=11, weight=700, col='#b77d00' if t.startswith('TX') else C.mute)
                 for k, f in enumerate([f for f in st.q if f.pdu]):
                     _envelope(c, x + s * 1.5 + 6 + k * 6, y - s * 1.1 - k * 3, f.pdu.color)
-        # avisos flutuantes
+        return s
+
+    def _draw_flashes(self, c, s):
+        """Avisos flutuantes."""
+        lab = self.lab
+        PX = self.px
         tn = time.monotonic()
         lab.flashes = [f for f in lab.flashes if tn - f['born'] < 1.4]
         for f in lab.flashes:
@@ -341,7 +425,14 @@ class PlanView(QWidget):
                 c.stroke()
             c.text(f['text'], x, y, size=13, weight=800, col=col)
             c.globalAlpha = 1
-        # pré-visualizações
+
+    def _draw_previews(self, c):
+        """Pré-visualizações do que está sendo desenhado."""
+        lab = self.lab
+        ss = self.ss
+        PX = self.px
+        pending = self.ss.pending
+        drag = self.ss.drag
         if drag and drag['kind'] == 'newwall':
             m = MATS[drag['mat']]
             c.strokeStyle, c.lineWidth, c.globalAlpha = m['col'], m['w'], .7
@@ -364,11 +455,14 @@ class PlanView(QWidget):
                 c.strokeStyle, c.lineWidth = (C.blue if pending['kind'] == 'cable' else '#e05a00'), 2.5
                 c.setLineDash([6, 6])
                 c.beginPath(); c.moveTo(a.x * PX, a.y * PX); c.lineTo(ss.mouse[0] * PX, ss.mouse[1] * PX); c.stroke(); c.setLineDash([])
+
+    def _draw_scale_bar(self, c):
+        """Escala de 10 m."""
+        CH = self.height()
+        PX = self.px
         c.fillStyle = C.ink
         c.fillRect(12, CH - 16, 10 * PX, 4)
         c.text('10 m', 12 + 5 * PX, CH - 26, size=12, weight=700)
-        # dica
-        # (o texto de dica fica num QLabel sobreposto, ver MainWindow)
 
     # ---------- mouse ----------
     def _pos(self, ev):
