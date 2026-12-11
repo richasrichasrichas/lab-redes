@@ -5,7 +5,6 @@ from .constants import *
 from .model import *
 from .util import *
 
-
 ROLE_OF = {k: v.get('role') for k, v in KINDS.items()}      # papel de cada tipo de aparelho, resolvido uma vez só (step roda milhões de vezes)
 
 
