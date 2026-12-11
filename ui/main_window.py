@@ -70,6 +70,7 @@ class MainWindow(QMainWindow):
         self._last_rebuild = 0.0
         self._last_panel = 0.0
         self._save_timer = QTimer(self, singleShot=True, interval=400, timeout=self.save)
+        self._undo, self._redo, self._cur, self._save_failed = [], [], None, False
         self.timer = QTimer(self, interval=16, timeout=self.tick)
         QApplication.instance().installEventFilter(self)
 
@@ -196,7 +197,9 @@ class MainWindow(QMainWindow):
             a.triggered.connect(fn)
             t.addAction(a)
         m = self.menuBar().addMenu('&Arquivo')
-        for text, fn, key in [('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
+        for text, fn, key in [('Desfazer', self.undo, QKeySequence.StandardKey.Undo),
+                              ('Refazer', self.redo, QKeySequence.StandardKey.Redo),
+                              ('Abrir planta…', self.open_file, QKeySequence.StandardKey.Open),
                               ('Salvar planta como…', self.save_as, QKeySequence.StandardKey.SaveAs),
                               ('Importar planta baixa (PDF, DXF, DWG, imagem)…', self.import_floorplan, 'Ctrl+Shift+P'),
                               ('Remover planta de fundo', self.remove_underlay, None),
@@ -273,6 +276,11 @@ class MainWindow(QMainWindow):
             self.tip.setText('<b>Planta salva.</b> Continuando de onde você parou.')
         else:
             self.tip.setText(f'<b>{esc(SCEN[key][0])}.</b> {esc(SCEN[key][1])}')
+        self._refresh_after_load()
+        self._undo, self._redo, self._cur = [], [], self._snapshot()    # planta nova, histórico novo
+        self.save()
+
+    def _refresh_after_load(self):
         self.timeline.sync_height()
         self._sync_under()
         self.palette_bar.rebuild_walls()
@@ -280,7 +288,6 @@ class MainWindow(QMainWindow):
         self.side.set_tab('props')
         self.side.props.rebuild()
         self.side.render(True)
-        self.save()
 
     # ---------- teste da rede real ----------
     def open_netprobe(self):
@@ -559,10 +566,67 @@ class MainWindow(QMainWindow):
     def save(self):
         if self._backup is not None:        # durante o Blue Team a planta do usuário no disco fica intocada
             return
+        self._record()
         try:
             storage.save(self.lab)
-        except OSError:
-            pass
+            self._save_failed = False
+        except OSError as e:
+            if not self._save_failed:       # avisa uma vez por sequência de falhas, sem encher a tela
+                self.ss.say(f'Não consegui salvar a planta automaticamente ({e.strerror or e}). Use Arquivo ▸ Salvar planta como… para não perder o trabalho.')
+            self._save_failed = True
+
+    # ---------- desfazer e refazer ----------
+    UNDO_MAX = 100
+
+    def _snapshot(self):
+        d = self.lab.to_json()
+        d.pop('under', None)                     # o fundo (PNG em base64) é grande e não muda ao editar a planta
+        return json.dumps(d, separators=(',', ':'))
+
+    def _record(self):
+        """Chamado a cada gravação: se a planta mudou desde a última, guarda a anterior para desfazer.
+        Edições seguidas dentro do intervalo do autosave (400 ms) viram um só passo."""
+        now = self._snapshot()
+        if self._cur is not None and now != self._cur:
+            self._undo.append(self._cur)
+            del self._undo[:-self.UNDO_MAX]
+            self._redo.clear()
+        self._cur = now
+
+    def _restore(self, snap):
+        data = json.loads(snap)
+        data['under'] = copy.deepcopy(self.lab.M['under']) or None
+        try:
+            self.lab.load(None, data)
+        except ValueError:
+            return False
+        ss = self.ss
+        ss.sel, ss.pending, ss.drag = None, None, None
+        ss.set_tool('select')
+        self._cur = self._snapshot()
+        self._refresh_after_load()
+        return True
+
+    def undo(self):
+        self._step_history(self._undo, self._redo, 'Nada para desfazer.')
+
+    def redo(self):
+        self._step_history(self._redo, self._undo, 'Nada para refazer.')
+
+    def _step_history(self, origem, destino, vazio):
+        if self._backup is not None:
+            self.ss.say('Desfazer não vale durante o Blue Team.')
+            return
+        self._save_timer.stop()
+        self._record()                           # fecha o que estiver pendente antes de voltar
+        if not origem:
+            self.ss.say(vazio)
+            return
+        atual = self._cur
+        if self._restore(origem[-1]):
+            origem.pop()
+            destino.append(atual)
+            self.save()
 
     def save_as(self):
         path, _ = QFileDialog.getSaveFileName(self, 'Salvar planta', 'planta.json', 'Planta (*.json)')

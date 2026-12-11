@@ -13,7 +13,7 @@ atravessando o ar e os cabos. Versão standalone do "Laboratório de redes sem f
 A planta é salva sozinha em `~/.config/lab-redes-sem-fio/planta.json`.
 Também dá para abrir e salvar em outro arquivo pelo menu Arquivo.
 
-Atalhos: `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
+Atalhos: `Ctrl+Z` desfaz e `Ctrl+Shift+Z` refaz (até 100 passos) · `Espaço` pausa/continua · `←` `→` voltam/avançam um evento · `Del` apaga · `Esc` sai da ferramenta · `Enter` conclui a rota.
 
 ## Modo Blue Team (botão 🛡 no topo, Ctrl+Shift+B)
 Treino de defesa: uma rede de escritório é gerada ao acaso e, depois de alguns instantes, acontece algo. Pode ser um
@@ -146,7 +146,7 @@ alumínio reflete de verdade (+8 dB em 2,4 e +10 dB em 5 GHz). Os enchimentos s�
 Põe o desenho de um prédio de fundo da planta, na escala real, para posicionar os APs sobre as paredes de verdade.
 
 - **PDF e imagem (PNG, JPG, BMP):** entram como fundo. O tamanho se acerta só por calibração manual: clique em dois pontos de distância conhecida e informe os metros.
-- **DXF:** além do fundo, as paredes podem ser criadas sozinhas a partir das camadas marcadas (o traço duplo de cada parede vira uma só; portas em arco são ignoradas).
+- **DXF:** também entra só como fundo, desenhado como imagem; dá para escolher as camadas visíveis e ignorar itens soltos. Nenhuma parede é criada: desenhe-as por cima com as ferramentas de parede.
 - **DWG:** precisa de um conversor externo, o LibreDWG (`dwg2dxf`) ou o ODA File Converter, instalado no sistema. Sem ele, o programa explica como instalar ou pede para exportar como DXF/PDF. A variável `LAB_DWG_CONVERTER` aponta para um conversor em outro lugar.
 - A área da planta é de 60 × 36 m; o que passar disso fica de fora (dá para mudar a posição). O fundo é salvo junto com a planta; Arquivo ▸ Remover planta de fundo o tira.
 - Exemplos para testar: `examples/escritorio.dxf` e `examples/escritorio.pdf` (gerados por `tools/make_examples.py`).
@@ -232,6 +232,8 @@ para ser reativada aos poucos.
     python tests_blueteam.py   # Blue Team: ataques, falsos positivos, falhas de configuração, pontuação e vazamentos
     python tests_levels.py     # níveis, lajes, obstáculos 3D, mapa de calor, corte lateral e diálogo
     python tests_materials.py  # biblioteca de materiais: camadas, perdas, persistência, editor e paleta
-    python tests_floorplan.py  # plantas: DXF, DWG (conversor), PDF, imagem, escala, paredes e mapa de calor
+    python tests_floorplan.py  # plantas: DXF, DWG (conversor), PDF, imagem, escala e mapa de calor
+    python tests_robustez.py   # plantas incompletas ou corrompidas
+    python tests_historico.py  # desfazer/refazer e aviso de falha ao salvar
 
 O primeiro roda todos os cenários sem interface e confere ping, AP falso, viagem no tempo, mobilidade e JSON.
