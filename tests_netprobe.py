@@ -14,9 +14,9 @@ IW = """Connected to 30:e1:f1:69:f6:27 (on wlp0s20f3)
 \trx bitrate: 866.7 MBit/s VHT-MCS 9 80MHz short GI VHT-NSS 2
 \ttx bitrate: 433.3 MBit/s VHT-MCS 4 80MHz short GI VHT-NSS 2
 """
-l = wifi.parse_iw_link(IW)
-assert (l['ssid'], l['channel'], l['band'], l['signal_dbm'], l['width_mhz']) == ('Back to the Future', 157, '5', -52, 80), l
-assert 'Wi‑Fi 5' in l['standard'] and l['rx_mbps'] == 866.7
+niv = wifi.parse_iw_link(IW)
+assert (niv['ssid'], niv['channel'], niv['band'], niv['signal_dbm'], niv['width_mhz']) == ('Back to the Future', 157, '5', -52, 80), niv
+assert 'Wi‑Fi 5' in niv['standard'] and niv['rx_mbps'] == 866.7
 assert wifi.parse_iw_link('Not connected.') is None
 
 NM = r"""yes:Back to the Future:30\:E1\:F1\:69\:F6\:27:157:5785 MHz:80:WPA2

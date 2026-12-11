@@ -89,9 +89,9 @@ class HeatmapMixin:
                 for i in range(GX):
                     x = (i + .5) * CELL
                     loss = 0
-                    for (x1, y1, x2, y2, l) in buckets[int((atan2(y - ty_, x - tx_) + math.pi) * k_ang) % ANG_BINS]:
+                    for (x1, y1, x2, y2, niv) in buckets[int((atan2(y - ty_, x - tx_) + math.pi) * k_ang) % ANG_BINS]:
                         if seg_x(tx_, ty_, x, y, x1, y1, x2, y2):
-                            loss += l
+                            loss += niv
                     dd = sqrt((tx_ - x) ** 2 + (ty_ - y) ** 2 + dz2)
                     for e in obs:                                  # forros, dutos, tubulações, vigas
                         if min(tx_, x) <= e[3] and max(tx_, x) >= e[1] and min(ty_, y) <= e[4] and max(ty_, y) >= e[2] \
@@ -129,13 +129,13 @@ class HeatmapMixin:
                 r = self.best_rate_for_snr(bp - NOISE)
                 col = (0, 0, 0, 0) if bp - NOISE < 7 else ramp_color(rate, r or 6)
             elif layer == 'sinr':
-                I = NOISE_MW
+                itf = NOISE_MW
                 for a in range(na):
                     if a != b:
-                        I += mw(g[a][k]) * ovm[a][b]
+                        itf += mw(g[a][k]) * ovm[a][b]
                 for m in range(len(mg)):
-                    I += mw(mg[m][k]) * ovn[b]
-                col = (0, 0, 0, 0) if bp < -92 else ramp_color(sinr, bp - todB(I))
+                    itf += mw(mg[m][k]) * ovn[b]
+                col = (0, 0, 0, 0) if bp < -92 else ramp_color(sinr, bp - todB(itf))
             else:  # cell
                 rgb = rgbs[b]
                 al = 0 if bp < ASSOC_MIN else clamp(60 + (bp + 85) * 3, 50, 150)
@@ -166,18 +166,18 @@ class HeatmapMixin:
             v = self.rx_at(a, self.spec(a), x, y)
             if v > bp:
                 bp, best = v, a
-        I = NOISE_MW
+        itf = NOISE_MW
         sb = self.spec(best)
         for a in self.APS:
             if a is not best:
-                I += mw(self.rx_at(a, self.spec(a), x, y)) * ov(self.spec(a), sb)
+                itf += mw(self.rx_at(a, self.spec(a), x, y)) * ov(self.spec(a), sb)
         for m in self.devs:
             if is_noise(m) and m.on:
-                I += mw(self.rx_at(m, self.spec(m), x, y)) * ov(self.spec(m), sb)
+                itf += mw(self.rx_at(m, self.spec(m), x, y)) * ov(self.spec(m), sb)
         walls, obs = [], []
         lva, lvb = self.dev_lv(best), self.M['lv']
         self.wall_loss(best.x, best.y, x, y, sb['band'], walls, {lva, lvb})
         key = 'l5' if sb['band'] == '5' else 'l24'
         extra = (self.slab_db(lva, lvb, key) if lva != lvb else 0) + self.obst_loss(best.x, best.y, self.dev_z(best), x, y, self.lz(lvb) + RX_H, {lva, lvb}, sb['band'], obs)
-        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(I), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(wall_db(w, key) for w in walls) + extra, nobst=len(obs), lv=lva)
+        return dict(ap=best, rssi=bp, snr=bp - NOISE, sinr=bp - todB(itf), rate=self.best_rate_for_snr(bp - NOISE), nwalls=len(walls), wloss=sum(wall_db(w, key) for w in walls) + extra, nobst=len(obs), lv=lva)
 

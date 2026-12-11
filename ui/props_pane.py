@@ -46,23 +46,23 @@ class PropsPane(QScrollArea):
         self.setWidget(host)
 
     def _title(self, t):
-        l = QLabel(f'<h3>{esc(t)}</h3>')
-        self.v.addWidget(l)
+        niv = QLabel(f'<h3>{esc(t)}</h3>')
+        self.v.addWidget(niv)
 
     def _note(self, t, color=None):
-        l = QLabel(t)
-        l.setWordWrap(True)
-        l.setTextFormat(Qt.TextFormat.RichText)
-        bind_css(l, lambda: f'color:{color or C.mute}; font-size:12px;')
-        self.v.addWidget(l)
-        return l
+        niv = QLabel(t)
+        niv.setWordWrap(True)
+        niv.setTextFormat(Qt.TextFormat.RichText)
+        bind_css(niv, lambda: f'color:{color or C.mute}; font-size:12px;')
+        self.v.addWidget(niv)
+        return niv
 
     def _label(self, t):
-        l = QLabel(t)
-        l.setWordWrap(True)
-        l.setStyleSheet('font-weight:700; margin-top:6px;')
-        self.v.addWidget(l)
-        return l
+        niv = QLabel(t)
+        niv.setWordWrap(True)
+        niv.setStyleSheet('font-weight:700; margin-top:6px;')
+        self.v.addWidget(niv)
+        return niv
 
     def _combo(self, label, options, cur, cb):
         self._label(label)
@@ -199,7 +199,7 @@ class PropsPane(QScrollArea):
         self._title(k['label'])
         self._line('Nome', d.name, lambda t: self._set_dev(d, 'name', t), 20)
         if len(lab.M['levels']) > 1:
-            self._combo('Nível', [(l['id'], f"{l['name']} (cota {l['z']:g} m)") for l in lab.M['levels']], lab.dev_lv(d), lambda v: self._set_dev(d, 'lv', int(v)))
+            self._combo('Nível', [(niv['id'], f"{niv['name']} (cota {niv['z']:g} m)") for niv in lab.M['levels']], lab.dev_lv(d), lambda v: self._set_dev(d, 'lv', int(v)))
         self._slider(lambda v: f'Altura: {fmt(v, 1)} m acima do piso (o mapa de calor é a {fmt(RX_H, 1)} m)', 0, 60, RX_H if d.z is None else d.z,
                      lambda v: self._set_dev(d, 'z', round(v, 1)), scale=10)
         if role == 'ap':

@@ -26,7 +26,7 @@ class SectionView(QWidget):
 
     def _geo(self):
         L = self.lab.M['levels']
-        ztop = max(l['z'] + l['h'] for l in L) + .3
+        ztop = max(niv['z'] + niv['h'] for niv in L) + .3
         kx = (self.width() - LEFT - RIGHT) / WM
         kz = (self.height() - TOP - BOTTOM) / ztop
         return kx, kz, ztop
@@ -47,34 +47,34 @@ class SectionView(QWidget):
         p.setPen(qc(C.mute))
         p.drawText(8, 12, 'CORTE LATERAL')
         active = lab.M['lv']
-        for l in lab.M['levels']:
-            x0, y1 = self._xy(0, l['z'])
-            x1, y0 = self._xy(WM, l['z'] + l['h'])
-            on = l['id'] == active
+        for niv in lab.M['levels']:
+            x0, y1 = self._xy(0, niv['z'])
+            x1, y0 = self._xy(WM, niv['z'] + niv['h'])
+            on = niv['id'] == active
             p.fillRect(QRectF(x0, y0, x1 - x0, y1 - y0), qc(C.accent if on else C.line, .13 if on else .35))
             p.setFont(bold if on else small)
             p.setPen(qc(C.ink if on else C.mute))
-            p.drawText(QRectF(6, y0, LEFT - 12, y1 - y0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), f"{l['name']}\n{l['z']:g} m")
-            slab = MATS.get(l['slab']) or next(iter(MATS.values()))
-            p.setPen(QPen(qc(C.ink if l['z'] == 0 else slab['col']), 3 if l['z'] else 2))
+            p.drawText(QRectF(6, y0, LEFT - 12, y1 - y0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), f"{niv['name']}\n{niv['z']:g} m")
+            slab = MATS.get(niv['slab']) or next(iter(MATS.values()))
+            p.setPen(QPen(qc(C.ink if niv['z'] == 0 else slab['col']), 3 if niv['z'] else 2))
             p.drawLine(int(x0), int(y1), int(x1), int(y1))
         # paredes (projetadas: ocupam o intervalo em x da parede, na altura do pé-direito)
         for w in lab.M['walls']:
-            l = lab.level(w.get('lv', 0))
+            niv = lab.level(w.get('lv', 0))
             m = MATS.get(w['mat'])
             if not m:
                 continue
             xa, xb = sorted((w['x1'], w['x2']))
-            ax, ay = self._xy(xa, l['z'])
-            bx, by = self._xy(xb, l['z'] + l['h'])
+            ax, ay = self._xy(xa, niv['z'])
+            bx, by = self._xy(xb, niv['z'] + niv['h'])
             r = QRectF(ax, by, max(2.0, bx - ax), ay - by)
             p.fillRect(r, qc(m['col'], .45 if w.get('lv', 0) == active else .22))
         # obstáculos
         for o in lab.M['obst']:
-            l = lab.level(o.get('lv', 0))
+            niv = lab.level(o.get('lv', 0))
             xs = [q[0] for q in quad_of(o)]
-            ax, ay = self._xy(min(xs), l['z'] + o['z0'])
-            bx, by = self._xy(max(xs), l['z'] + max(o['z1'], o['z0']))
+            ax, ay = self._xy(min(xs), niv['z'] + o['z0'])
+            bx, by = self._xy(max(xs), niv['z'] + max(o['z1'], o['z0']))
             col = OBST.get(o['kind'], OBST['duct'])['col']
             r = QRectF(ax, by, max(2.0, bx - ax), max(3.0, ay - by))
             p.fillRect(r, qc(col, .9 if o.get('lv', 0) == active else .4))
@@ -112,7 +112,7 @@ class SectionView(QWidget):
             return
         _kx, kz, _ = self._geo()
         z = (self.height() - BOTTOM - ev.position().y()) / kz
-        for l in self.lab.M['levels']:
-            if l['z'] <= z < l['z'] + l['h']:
-                self.level_clicked.emit(l['id'])
+        for niv in self.lab.M['levels']:
+            if niv['z'] <= z < niv['z'] + niv['h']:
+                self.level_clicked.emit(niv['id'])
                 return

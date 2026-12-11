@@ -67,7 +67,7 @@ class SidePanel(QWidget):
 
     def _html(self):
         lab = self.lab
-        return {'diag': diag_html, 'stats': stats_html, 'log': lambda l: log_html(l, self.log_filter), 'pdu': pdu_html}[self.tab](lab)
+        return {'diag': diag_html, 'stats': stats_html, 'log': lambda niv: log_html(niv, self.log_filter), 'pdu': pdu_html}[self.tab](lab)
 
     def render(self, force=False):
         if self.tab == 'props':

@@ -356,8 +356,8 @@ class MainWindow(QMainWindow):
 
     def edit_levels(self):
         lab = self.lab
-        usage = {l['id']: sum(1 for d in lab.devs if lab.dev_lv(d) == l['id']) + sum(1 for w in lab.M['walls'] if w.get('lv', 0) == l['id'])
-                 + sum(1 for o in lab.M['obst'] if o.get('lv', 0) == l['id']) for l in lab.M['levels']}
+        usage = {niv['id']: sum(1 for d in lab.devs if lab.dev_lv(d) == niv['id']) + sum(1 for w in lab.M['walls'] if w.get('lv', 0) == niv['id'])
+                 + sum(1 for o in lab.M['obst'] if o.get('lv', 0) == niv['id']) for niv in lab.M['levels']}
         dlg = LevelDialog(lab.M['levels'], usage, self)
         if not (dlg.exec() and dlg.result_levels):
             return

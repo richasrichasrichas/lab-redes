@@ -50,13 +50,13 @@ class LevelBar(QWidget):
             b.setParent(None)           # senão o botão velho fica solto na barra até o próximo ciclo de eventos
             b.deleteLater()
         self.buttons = []
-        for l in sorted(self.lab.M['levels'], key=lambda l: -l['z']):          # o mais alto à esquerda, como num prédio
-            b = QPushButton(l['name'])
+        for niv in sorted(self.lab.M['levels'], key=lambda niv: -niv['z']):          # o mais alto à esquerda, como num prédio
+            b = QPushButton(niv['name'])
             b.setCheckable(True)
             b.setObjectName('tab')
-            b.setChecked(l['id'] == self.lab.M['lv'])
-            b.setToolTip(f"Cota {l['z']:g} m · pé-direito {l['h']:g} m")
-            b.clicked.connect(lambda _=False, i=l['id']: self.level_chosen.emit(i))
+            b.setChecked(niv['id'] == self.lab.M['lv'])
+            b.setToolTip(f"Cota {niv['z']:g} m · pé-direito {niv['h']:g} m")
+            b.clicked.connect(lambda _=False, i=niv['id']: self.level_chosen.emit(i))
             self.slot.addWidget(b)
             self.buttons.append(b)
         n = len(self.lab.M['levels'])
@@ -104,10 +104,10 @@ class LevelDialog(QDialog):
 
     def _load(self):
         self.table.setRowCount(len(self.levels))
-        for r, l in enumerate(self.levels):
-            name = QLineEdit(l['name'])
+        for r, niv in enumerate(self.levels):
+            name = QLineEdit(niv['name'])
             z, h = QDoubleSpinBox(), QDoubleSpinBox()
-            for sp, v, lo in ((z, l['z'], -50), (h, l['h'], 1)):
+            for sp, v, lo in ((z, niv['z'], -50), (h, niv['h'], 1)):
                 sp.setRange(lo, 200)
                 sp.setDecimals(2)
                 sp.setSingleStep(.1)
@@ -115,46 +115,46 @@ class LevelDialog(QDialog):
             slab = QComboBox()
             for k, m in MATS.items():
                 slab.addItem(m['name'], k)
-            slab.setCurrentIndex(max(0, slab.findData(l['slab'])))
+            slab.setCurrentIndex(max(0, slab.findData(niv['slab'])))
             rm = QPushButton('Excluir')
-            rm.clicked.connect(lambda _=False, i=l['id']: self._remove(i))
+            rm.clicked.connect(lambda _=False, i=niv['id']: self._remove(i))
             rm.setEnabled(len(self.levels) > 1)
             for c, w in enumerate((name, z, h, slab, rm)):
                 self.table.setCellWidget(r, c, w)
 
     def _read(self):
         out = []
-        for r, l in enumerate(self.levels):
+        for r, niv in enumerate(self.levels):
             w = [self.table.cellWidget(r, c) for c in range(4)]
-            out.append(dict(id=l['id'], name=w[0].text().strip() or 'Nível', z=w[1].value(), h=w[2].value(), slab=w[3].currentData()))
+            out.append(dict(id=niv['id'], name=w[0].text().strip() or 'Nível', z=w[1].value(), h=w[2].value(), slab=w[3].currentData()))
         return out
 
     def _add(self):
         self.levels = self._read()
-        top = max(self.levels, key=lambda l: l['z'])
-        n = max([l['id'] for l in self.levels] + list(self.removed) + [0]) + 1
+        top = max(self.levels, key=lambda niv: niv['z'])
+        n = max([niv['id'] for niv in self.levels] + list(self.removed) + [0]) + 1
         self.levels.append(dict(id=n, name=f'Nível {len(self.levels) + 1}', z=round(top['z'] + top['h'], 2), h=3.0, slab='concrete'))
         self._load()
 
     def _stack(self):
-        self.levels = sorted(self._read(), key=lambda l: l['z'])
+        self.levels = sorted(self._read(), key=lambda niv: niv['z'])
         z = self.levels[0]['z']
-        for l in self.levels:
-            l['z'] = round(z, 2)
-            z += l['h']
+        for niv in self.levels:
+            niv['z'] = round(z, 2)
+            z += niv['h']
         self._load()
 
     def _remove(self, i):
         n = self.usage.get(i, 0)
         if n and QMessageBox.question(self, 'Apagar nível', f'Este nível tem {n} item(ns) (aparelhos, paredes, obstáculos). Apagar o nível apaga tudo isso. Continuar?') != QMessageBox.StandardButton.Yes:
             return
-        self.levels = [l for l in self._read() if l['id'] != i]
+        self.levels = [niv for niv in self._read() if niv['id'] != i]
         self.removed.append(i)
         self._load()
 
     def _accept(self):
-        levels = sorted(self._read(), key=lambda l: l['z'])
-        zs = [l['z'] for l in levels]
+        levels = sorted(self._read(), key=lambda niv: niv['z'])
+        zs = [niv['z'] for niv in levels]
         if len(set(zs)) != len(zs):
             return QMessageBox.warning(self, 'Cotas repetidas', 'Dois níveis estão na mesma cota. Mude uma delas.')
         self.result_levels = levels

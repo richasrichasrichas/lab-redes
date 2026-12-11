@@ -32,9 +32,9 @@ def clean_levels(raw):
                             slab=str(o.get('slab') or 'concrete')))
         except (KeyError, TypeError, ValueError):
             continue
-    if not out or len({l['id'] for l in out}) != len(out):
+    if not out or len({niv['id'] for niv in out}) != len(out):
         return [blank_level()]
-    return sorted(out, key=lambda l: l['z'])
+    return sorted(out, key=lambda niv: niv['z'])
 
 
 def quad_of(o):
@@ -82,7 +82,7 @@ class LevelsMixin:
 
     # ---------- níveis ----------
     def _levels_changed(self):
-        self._lvm = {l['id']: l for l in self.M['levels']}
+        self._lvm = {niv['id']: niv for niv in self.M['levels']}
         self._ob = None
         self.GRIDS.clear()
         self.MASKS.clear()
@@ -102,16 +102,16 @@ class LevelsMixin:
         return self.lz(self.dev_lv(d)) + (RX_H if d.z is None else d.z)
 
     def level_order(self, lv):
-        return next((i for i, l in enumerate(self.M['levels']) if l['id'] == lv), 0)
+        return next((i for i, niv in enumerate(self.M['levels']) if niv['id'] == lv), 0)
 
     def add_level(self, name=None, h=3.0, slab='concrete'):
         L = self.M['levels']
-        top = max(L, key=lambda l: l['z'])
-        n = max(l['id'] for l in L) + 1
+        top = max(L, key=lambda niv: niv['z'])
+        n = max(niv['id'] for niv in L) + 1
         L.append(blank_level(n, name or f'Nível {len(L) + 1}', round(top['z'] + top['h'], 3), h, slab))
-        L.sort(key=lambda l: l['z'])
+        L.sort(key=lambda niv: niv['z'])
         self._levels_changed()
-        return L[-1] if L[-1]['id'] == n else next(l for l in L if l['id'] == n)
+        return L[-1] if L[-1]['id'] == n else next(niv for niv in L if niv['id'] == n)
 
     def remove_level(self, lv):
         """Apaga o nível e tudo o que está nele (aparelhos, paredes, obstáculos e a planta de fundo)."""
@@ -123,7 +123,7 @@ class LevelsMixin:
         M['walls'] = [w for w in M['walls'] if w.get('lv', 0) != lv]
         M['obst'] = [o for o in M['obst'] if o.get('lv', 0) != lv]
         M['under'].pop(str(lv), None)
-        M['levels'] = [l for l in M['levels'] if l['id'] != lv]
+        M['levels'] = [niv for niv in M['levels'] if niv['id'] != lv]
         if M['lv'] == lv:
             M['lv'] = M['levels'][0]['id']
         self._levels_changed()
@@ -133,7 +133,7 @@ class LevelsMixin:
     def set_levels(self, levels):
         """Aplica a lista editada de níveis (ids existentes mantêm seu conteúdo)."""
         self.M['levels'] = clean_levels(levels)
-        if self.M['lv'] not in {l['id'] for l in self.M['levels']}:
+        if self.M['lv'] not in {niv['id'] for niv in self.M['levels']}:
             self.M['lv'] = self.M['levels'][0]['id']
         self._levels_changed()
         self.dirty = True
@@ -150,8 +150,8 @@ class LevelsMixin:
         L = self.M['levels']
         ia, ib = sorted((self.level_order(la), self.level_order(lb)))
         tot = 0.0
-        for l in L[ia + 1:ib + 1]:
-            t = MATS.get(l['slab']) or MATS[default_type()]
+        for niv in L[ia + 1:ib + 1]:
+            t = MATS.get(niv['slab']) or MATS[default_type()]
             tot += t[key]
         return tot
 

@@ -49,16 +49,16 @@ def _linux():
         return []
     default = {r.get('dev'): r for r in routes}
     res = []
-    for l in links:
-        n = l['ifname']
+    for niv in links:
+        n = niv['ifname']
         if n == 'lo' or not os.path.exists(f'/sys/class/net/{n}/device'):
             continue  # só placas físicas
         wifi = os.path.isdir(f'/sys/class/net/{n}/wireless')
         speed = _read(f'/sys/class/net/{n}/speed')
         r = default.get(n)
         res.append(dict(
-            name=n, kind='wifi' if wifi else 'ethernet', up=l.get('operstate') == 'UP', mac=l.get('address'), mtu=l.get('mtu'),
-            ipv4=[f"{a['local']}/{a['prefixlen']}" for a in l.get('addr_info', []) if a.get('family') == 'inet'],
+            name=n, kind='wifi' if wifi else 'ethernet', up=niv.get('operstate') == 'UP', mac=niv.get('address'), mtu=niv.get('mtu'),
+            ipv4=[f"{a['local']}/{a['prefixlen']}" for a in niv.get('addr_info', []) if a.get('family') == 'inet'],
             speed_mbps=int(speed) if speed and speed.lstrip('-').isdigit() and int(speed) > 0 else None,
             gateway=r.get('gateway') if r else None, is_default=bool(r), dns=_linux_dns(n) if r else []))
     return res

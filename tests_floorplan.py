@@ -32,7 +32,7 @@ def naive_grid(lab, d):
     for j in range(GY):
         for i in range(GX):
             x, y = (i + .5) * CELL, (j + .5) * CELL
-            loss = sum(l for (x1, y1, x2, y2, l) in walls if seg_x(d.x, d.y, x, y, x1, y1, x2, y2))
+            loss = sum(niv for (x1, y1, x2, y2, niv) in walls if seg_x(d.x, d.y, x, y, x1, y1, x2, y2))
             dd = math.hypot(d.x - x, d.y - y)
             g.append(d.txp - (base + k10 * math.log10(dd if dd > 1 else 1)) - loss)
     return g

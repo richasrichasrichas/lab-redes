@@ -52,7 +52,7 @@ class AirspaceMixin:
             if i is None or j is None:
                 e['lost'] = 'um dos aparelhos foi removido'
                 continue
-            I = NOISE_MW
+            itf = NOISE_MW
             for tx in S.air:
                 if tx is L or tx.src == s.id:
                     continue
@@ -60,14 +60,14 @@ class AirspaceMixin:
                 if k is None:
                     continue
                 v = self.li_of(tx, k, j)
-                I += v
+                itf += v
                 if v > NOISE_MW * 0.25:
                     e['by'].add(tx.src)
-            sinr = self.LP[i][j] - todB(I)
+            sinr = self.LP[i][j] - todB(itf)
             if sinr < e['min']:
                 e['min'] = sinr
             e['cur'] = sinr
-            if I > NOISE_MW * 2:
+            if itf > NOISE_MW * 2:
                 e['intf'] = True
         for tx in S.air:
             if not tx.bt:
@@ -75,7 +75,7 @@ class AirspaceMixin:
             i, j = self.IDX.get(tx.src), self.IDX.get(tx.dst)
             if i is None or j is None:
                 continue
-            I = BT_NOISE_MW
+            itf = BT_NOISE_MW
             for o in S.air:
                 if o is tx or o.src == tx.dst:
                     continue
@@ -83,10 +83,10 @@ class AirspaceMixin:
                 if k is None:
                     continue
                 v = mw(self.LP[k][j]) * ov(o.sp or self.SPEC[k], tx.sp)
-                I += v
+                itf += v
                 if v > BT_NOISE_MW:
                     tx.bt['by'].add(o.src)
-            sinr = self.LP[i][j] - todB(I)
+            sinr = self.LP[i][j] - todB(itf)
             if sinr < tx.bt['min']:
                 tx.bt['min'] = sinr
 

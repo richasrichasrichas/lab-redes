@@ -31,7 +31,7 @@ class Lab(PlantMixin, LevelsMixin, PropagationMixin, SecurityMixin, HeatmapMixin
         self.CLIENTS, self.APS = [], []
         self.GRIDS, self.MASKS = {}, {}
         self._ob = None
-        self._lvm = {l['id']: l for l in self.M['levels']}
+        self._lvm = {niv['id']: niv for niv in self.M['levels']}
         self.DIAG = []
         self.dirty = self.heat_dirty = True
         self.diag_dirty = self.log_dirty = self.pdu_dirty = True

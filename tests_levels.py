@@ -31,7 +31,7 @@ assert area(quad_of(dict(shape='line', x1=10, y1=0, x2=0, y2=0, w=.5))) > 0 and 
 
 # ---------------------------------------------------------------- uma planta de um nível não mudou
 lab = fresh()
-assert [l['name'] for l in lab.M['levels']] == ['Térreo'] and lab.M['lv'] == 0 and lab.M['obst'] == [] and lab.M['under'] == {}
+assert [niv['name'] for niv in lab.M['levels']] == ['Térreo'] and lab.M['lv'] == 0 and lab.M['obst'] == [] and lab.M['under'] == {}
 ap = lab.add_dev('ap', 10, 10); c = lab.add_dev('laptop', 30, 10); lab.rebuild()
 d = 20.0; flat = ap.txp - (20 * math.log10(2437) - 27.55 + 30 * math.log10(d))
 assert abs(lab.rx_at(ap, lab.spec(ap), c.x, c.y, c) - flat) < .01
@@ -39,7 +39,7 @@ assert abs(lab.rx_at(ap, lab.spec(ap), c.x, c.y, c) - flat) < .01
 # ---------------------------------------------------------------- dois níveis: laje + distância 3D; paredes de outro nível não contam
 lab = fresh()
 ap = lab.add_dev('ap', 10, 10)
-n1 = lab.add_level('1º pavimento'); assert n1['z'] == 3.0 and [l['name'] for l in lab.M['levels']] == ['Térreo', '1º pavimento']
+n1 = lab.add_level('1º pavimento'); assert n1['z'] == 3.0 and [niv['name'] for niv in lab.M['levels']] == ['Térreo', '1º pavimento']
 lab.set_view_level(n1['id'])
 up = lab.add_dev('laptop', 10, 10); assert up.lv == n1['id'] and ap.lv == 0
 lab.add_wall(5, 0, 5, 30, 'concrete'); lab.set_view_level(0)
@@ -103,7 +103,7 @@ pr = lab.probe(30, 18); assert pr and pr['ap'] is a1 and 'nobst' in pr
 # ---------------------------------------------------------------- persistência, planta antiga, remoção de nível
 data = json.loads(json.dumps(lab.to_json()))
 lab2 = Lab(); lab2.load(None, data)
-assert [l['name'] for l in lab2.M['levels']] == ['Térreo', 'Cima'] and len(lab2.M['obst']) == 4 and lab2.M['lv'] == n1['id']
+assert [niv['name'] for niv in lab2.M['levels']] == ['Térreo', 'Cima'] and len(lab2.M['obst']) == 4 and lab2.M['lv'] == n1['id']
 assert all(w['lv'] in (0, n1['id']) for w in lab2.M['walls']) and lab2.by_id(a1.id).lv == n1['id']
 old = lab.to_json()
 for k in ('levels', 'obst', 'lv'): old.pop(k)
@@ -114,7 +114,7 @@ assert len([w for w in lab3.M['walls'] if w.get('lv', 0) == 0]) == len(old['wall
 old['under'] = dict(png='abc', x=0, y=0, w=10, h=5, opacity=.5, visible=True, name='x')
 lab4 = Lab(); lab4.load(None, old); assert list(lab4.M['under']) == ['0'] and lab4.M['under']['0']['png'] == 'abc'   # fundo antigo vai para o térreo
 assert clean_levels(None)[0]['name'] == 'Térreo' and clean_levels([dict(id=1, z=3), dict(id=1, z=6)])[0]['id'] == 0
-assert [l['id'] for l in clean_levels([dict(id=2, z=6), dict(id=1, z=3)])] == [1, 2]
+assert [niv['id'] for niv in clean_levels([dict(id=2, z=6), dict(id=1, z=3)])] == [1, 2]
 lab = fresh(); n1 = lab.add_level(); lab.set_view_level(n1['id']); lab.add_dev('laptop', 5, 5); lab.add_wall(1, 1, 5, 1, 'brick'); lab.add_obst('duct', 1, 1, 9, 1)
 lab.M['under'][str(n1['id'])] = dict(png='x'); lab.set_view_level(0); lab.add_dev('ap', 1, 1)
 assert lab.remove_level(n1['id']) and len(lab.M['levels']) == 1 and len(lab.devs) == 1 and not lab.M['walls'] and not lab.M['obst'] and lab.M['under'] == {}
@@ -169,11 +169,11 @@ w.apply_floorplan(dict(under=dict(png='eA==', x=0, y=0, w=10, h=5, opacity=.5, v
 assert list(lab.M['under']) == [str(n1)]
 w.choose_level(0); assert not w.under_chk.isVisibleTo(w); w.choose_level(n1); assert w.under_chk.isVisibleTo(w)
 # diálogo de níveis
-usage = {l['id']: 1 for l in lab.M['levels']}
+usage = {niv['id']: 1 for niv in lab.M['levels']}
 d = LevelDialog(lab.M['levels'], usage); d._add(); d._add(); assert len(d.levels) == 4 and d.levels[-1]['z'] == 9.0
 d.table.cellWidget(0, 1).setValue(5); d.table.cellWidget(1, 1).setValue(5); d._accept(); assert d.result_levels is None and msgs             # cotas repetidas
-d.table.cellWidget(0, 1).setValue(0); d.table.cellWidget(1, 1).setValue(3); d._stack(); assert [l['z'] for l in d.levels] == [0, 3, 6, 9]
-d._remove(d.levels[3]['id']); assert len(d.levels) == 3 and d.removed; d._accept(); assert [l['z'] for l in d.result_levels] == [0, 3, 6]
+d.table.cellWidget(0, 1).setValue(0); d.table.cellWidget(1, 1).setValue(3); d._stack(); assert [niv['z'] for niv in d.levels] == [0, 3, 6, 9]
+d._remove(d.levels[3]['id']); assert len(d.levels) == 3 and d.removed; d._accept(); assert [niv['z'] for niv in d.result_levels] == [0, 3, 6]
 lab.set_levels(d.result_levels); w._levels_refresh(); assert len(w.levelbar.buttons) == 3
 # carregar planta com níveis / sem níveis refaz a barra
 data = json.loads(json.dumps(lab.to_json())); w.load_scenario(None, data); assert len(w.levelbar.buttons) == 3 and lab.M['lv'] == n1

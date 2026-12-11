@@ -29,7 +29,6 @@ ignore = [
     "SIM108",          # ternário nem sempre é mais legível
     # Dívida de estilo anterior ao lint (milhares de ocorrências); reativar por regra, aos poucos:
     "E701", "E702",    # várias instruções por linha
-    "E741",            # nomes de uma letra (l, I, O)
     "E731",            # lambda atribuída a nome
     "E402",            # import fora do topo (os testes ajustam sys.path antes)
     "SIM105", "SIM112", "RUF007", "RUF012", "PERF401",   # estilo em código fora do laço quente; reativar depois

@@ -218,7 +218,7 @@ class PlantMixin:
         if isinstance(under, dict) and under.get('png'):          # formato antigo: um só fundo, no térreo
             under = {'0': under}
         levels = clean_levels(data.get('levels'))
-        ids = {l['id'] for l in levels}
+        ids = {niv['id'] for niv in levels}
         self.M = dict(devs=devs, walls=list(data.get('walls', [])), cables=list(data.get('cables', [])), obst=[o for o in data.get('obst', []) if isinstance(o, dict)],
                       env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1), levels=levels,
                       lv=data.get('lv') if data.get('lv') in ids else levels[0]['id'],
