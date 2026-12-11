@@ -55,3 +55,19 @@ avisos = []
 QMessageBox.warning = staticmethod(lambda *a, **k: avisos.append(a[2]))
 assert w._load_data({'devs': [{'id': 1}]}) is False and avisos
 print('robustez: tudo certo')
+
+# valores absurdos vêm para dentro dos limites; planta válida não muda
+d = copy.deepcopy(base)
+ap = next(o for o in d['devs'] if o['kind'] == 'ap'); cl = next(o for o in d['devs'] if o.get('load'))
+ap.update(txp=-999, x=1e9, band='7', ch=999); cl.update(txp=99, y=-50)
+L = Lab(); L.load(data=d)
+a2 = next(x for x in L.devs if x.id == ap['id']); c2 = next(x for x in L.devs if x.id == cl['id'])
+assert a2.txp == 0 and a2.x == 59.5 and a2.band == '2.4' and a2.ch == 6, a2.to_json()
+assert c2.txp == 20 and c2.y == 0.5, c2.to_json()
+for _ in range(2000): L.step()
+L2 = Lab(); L2.load(data=copy.deepcopy(base))
+assert L2.to_json()['devs'] == base['devs'], 'planta válida foi alterada'
+for k in SCEN:                                  # nenhum cenário embutido é alterado pela sanitização
+    L = Lab(); L.load(SCEN[k][2]); j = L.to_json(); L3 = Lab(); L3.load(data=copy.deepcopy(j))
+    assert L3.to_json()['devs'] == j['devs'], k
+print('robustez (limites): tudo certo')

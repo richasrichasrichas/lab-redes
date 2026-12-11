@@ -27,6 +27,21 @@ class Dev:
         return dict(self.__dict__)
 
 
+def _sanear(o):
+    """Põe nos limites da interface o que veio de um arquivo editado à mão (posição fora da planta, potência ou canal absurdos)."""
+    o['x'], o['y'] = clamp(float(o['x']), 0.5, WM - .5), clamp(float(o['y']), 0.5, HM - .5)
+    if 'txp' in o:
+        role = KINDS.get(o['kind'], {}).get('role')
+        o['txp'] = int(clamp(float(o['txp']), 0, 20 if role == 'client' else 23))
+    if 'band' in o:
+        if o['band'] not in ('2.4', '5'):
+            o['band'] = '2.4'
+        if 'ch' in o:
+            canais = CH5 if o['band'] == '5' else CH24
+            if o['ch'] not in canais:
+                o['ch'] = 36 if o['band'] == '5' else 6
+
+
 class Sim:
     pass
 
@@ -193,6 +208,7 @@ class PlantMixin:
                 o['load'] = o['load'] if o.get('load') in LOADS else 'off' if 'load' in o else None
                 if o['load'] is None:
                     del o['load']
+                _sanear(o)
                 devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
             if not all(isinstance(w, dict) and all(k in w for k in ('id', 'x1', 'y1', 'x2', 'y2')) for w in data.get('walls', [])):
                 raise KeyError('walls')
