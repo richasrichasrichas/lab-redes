@@ -6,6 +6,9 @@ from .model import *
 from .util import *
 
 
+ROLE_OF = {k: v.get('role') for k, v in KINDS.items()}      # papel de cada tipo de aparelho, resolvido uma vez só (step roda milhões de vezes)
+
+
 class EngineMixin:
     """Orquestra os módulos a cada microssegundo."""
 
@@ -31,8 +34,9 @@ class EngineMixin:
             for tx in [x for x in S.air if x.t1 <= t]:
                 self.end_tx(tx)
         self.gen_traffic()
+        sts, roles, tick = S.st, ROLE_OF, self.tick
         for d in self.M['devs']:
-            role = KINDS[d.kind].get('role')
+            role = roles[d.kind]
             if not role:
                 continue
             if role == 'bt':
@@ -41,7 +45,7 @@ class EngineMixin:
             if role == 'noise':
                 self.noise_step(d)
                 continue
-            self.tick(self.st(d.id), d)
+            tick(sts.get(d.id) or self.st(d.id), d)
         if not self.move_screen and t % 20000 == 0:
             self.move_all(0.02)
         self.deauth_tick()
