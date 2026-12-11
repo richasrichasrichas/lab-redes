@@ -4,6 +4,7 @@ from PyQt6.QtGui import QColor, QLinearGradient, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from labredes.heatmap import RAMPS
+
 from .theme import C, bind_css
 
 

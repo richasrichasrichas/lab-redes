@@ -68,11 +68,14 @@ bad = lab.to_json(); bad['lib'] = {'lixo': 1}; lab.load(None, bad); assert libra
 
 # ---------------------------------------------------------------- editor e janela principal
 from PyQt6.QtWidgets import QApplication, QMessageBox
+
 app = QApplication([])
 from ui import theme, themes
+
 theme.store = themes.Store(os.path.join(tmp, 'tema.json')); theme.setup(app)
 from ui.main_window import MainWindow
 from ui.material_dialog import MaterialDialog
+
 msgs = []
 QMessageBox.information = staticmethod(lambda *a, **k: msgs.append(a[2]))
 QMessageBox.warning = staticmethod(lambda *a, **k: msgs.append(a[2]))
@@ -109,6 +112,7 @@ w.load_scenario('hidden' if 'hidden' in __import__('labredes').SCEN else next(it
 d2 = MaterialDialog(res, dict(types={}, fills={}), w)
 p = os.path.join(tmp, 'lib.json')
 from PyQt6.QtWidgets import QFileDialog
+
 QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (p, '')); d2._export()
 d3 = MaterialDialog(library.defaults(), dict(types={}, fills={}), w)
 QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (p, '')); d3._import()

@@ -1,10 +1,10 @@
 """Catálogo de ataques do NPC. Cada ataque age sobre a rede usando os mecanismos reais da simulação."""
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
-from ..model import has_pmf, is_ap, is_client, sec_of
 from ..constants import PD
+from ..model import has_pmf, is_ap, is_client, sec_of
 from ..propagation import ov, same_ch
 from .topology import CORP, GUEST, clamp_xy, near
 
@@ -309,7 +309,7 @@ def _cfg_channel_done(lab, ctx):
             if sa['band'] != sb['band']:
                 continue
             p = max(lab.P(a.id, b.id), lab.P(b.id, a.id))
-            if same_ch(sa, sb) and p >= PD or (not same_ch(sa, sb) and ov(sa, sb) > .01 and p >= -92):
+            if (same_ch(sa, sb) and p >= PD) or (not same_ch(sa, sb) and ov(sa, sb) > .01 and p >= -92):
                 return False
     return True
 

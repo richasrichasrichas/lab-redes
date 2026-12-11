@@ -2,6 +2,7 @@
 from labredes.constants import PALETTE
 from labredes.model import is_ap, is_bt, is_client, is_noise
 from labredes.util import fmt
+
 from .theme import C
 
 

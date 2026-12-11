@@ -1,0 +1,64 @@
+# Lint do projeto: ruff check .
+# Objetivo: código legível e fácil de manter SEM custar velocidade no laço da simulação.
+# Por isso ficam de fora as regras que trocam `if` por min()/max() ou exigem zip(strict=True) (mais lentas no laço quente),
+# e o formatador (o estilo compacto do motor é de propósito).
+[tool.ruff]
+target-version = "py311"
+line-length = 200
+extend-exclude = [".venv", "build", "dist", "packaging"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",     # erros e avisos básicos (pycodestyle e pyflakes)
+    "I",               # imports ordenados
+    "B",               # armadilhas comuns (bugbear)
+    "UP",              # sintaxe moderna do Python
+    "SIM",             # simplificações que não mudam o custo
+    "C4",              # comprehensions mais claras e rápidas
+    "PERF",            # padrões lentos (listas montadas à mão etc.)
+    "PIE", "RET", "RUF",
+    "PLE",             # erros do pylint
+]
+ignore = [
+    "F403", "F405",    # `from .constants import *` é a convenção do pacote labredes (mixins)
+    "C408",            # dict(a=1) é o estilo do projeto
+    "RUF001", "RUF002", "RUF003",   # acentos e símbolos (µ, ×) são de propósito
+    "B905",            # zip(strict=True) custa no laço quente
+    "PLR1730",         # min()/max() no lugar de if é mais lento no laço quente
+    "RET504", "RET505", "RET503", "RET502",
+    "SIM108",          # ternário nem sempre é mais legível
+    # Dívida de estilo anterior ao lint (milhares de ocorrências); reativar por regra, aos poucos:
+    "E701", "E702",    # várias instruções por linha
+    "E741",            # nomes de uma letra (l, I, O)
+    "E731",            # lambda atribuída a nome
+    "E402",            # import fora do topo (os testes ajustam sys.path antes)
+    "SIM105", "SIM112", "RUF007", "RUF012", "PERF401",   # estilo em código fora do laço quente; reativar depois
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests_*.py" = ["B011", "SIM115", "PERF", "E501"]
+"labredes/__init__.py" = ["F401"]
+"netprobe/__init__.py" = ["F401"]
+"ui/__init__.py" = ["F401"]
+# fontes dos `import *`: o que importam é reexportado para os outros módulos
+"labredes/constants.py" = ["F401"]
+"labredes/model.py" = ["F401", "PLE0604", "E501"]
+"labredes/util.py" = ["F401"]
+
+# textos didáticos e HTML do painel: quebrar a linha estraga a leitura; arquivos novos continuam com o limite de 200 colunas
+"labredes/blueteam/attacks.py" = ["E501"]
+"labredes/scenarios.py" = ["E501"]
+"labredes/diagnostics.py" = ["E501"]
+"labredes/heatmap.py" = ["E501"]
+"labredes/pdu.py" = ["E501"]
+"labredes/association.py" = ["E501"]
+"netprobe/analyze.py" = ["E501"]
+"netprobe/wifi.py" = ["E501"]
+"ui/net_report_html.py" = ["E501"]
+"ui/html_panes.py" = ["E501"]
+"ui/props_pane.py" = ["E501"]
+"ui/time_bar.py" = ["E501"]
+"ui/level_bar.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["labredes", "ui", "floorplan", "netprobe"]

@@ -29,5 +29,5 @@ def download(url=URL, max_bytes=25_000_000, max_seconds=8.0, on_progress=None, c
         if res['seconds'] > 0 and res['bytes']:
             res['mbps'] = res['bytes'] * 8 / res['seconds'] / 1e6
     except OSError as e:
-        res['error'] = getattr(e, 'reason', None) and str(e.reason) or str(e)
+        res['error'] = (getattr(e, 'reason', None) and str(e.reason)) or str(e)
     return res

@@ -1,7 +1,6 @@
 """Painel da direita: abas Propriedades, Diagnóstico, Estatísticas, Eventos e PDUs."""
-from PyQt6.QtCore import QUrl, Qt
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QPushButton, QStackedWidget,
-                             QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QPushButton, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget
 
 from .html_panes import diag_html, log_html, pdu_html, stats_html
 from .props_pane import PropsPane
@@ -99,8 +98,10 @@ class SidePanel(QWidget):
             self.log_filter = s[3:]
             self.render(True)
         elif s == 'act:zero':
-            from labredes.model import St  # noqa: F401
-            from labredes.model import zero_stat
+            from labredes.model import (
+                St,  # noqa: F401
+                zero_stat,
+            )
             for st in lab.S.st.values():
                 st.stat = zero_stat()
             for c in lab.S.ch.values():

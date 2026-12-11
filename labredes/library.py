@@ -53,14 +53,14 @@ def clean(lib):
         try:
             mats[str(k)] = dict(name=str(m['name'])[:40] or str(k), col=_color(m.get('col')), a24=max(0.0, float(m['a24'])),
                                 a5=max(0.0, float(m['a5'])), **({'fill': True} if m.get('fill') else {}))
-        except (KeyError, TypeError, ValueError):
-            raise ValueError(f'Material “{k}” com dados inválidos.')
+        except (KeyError, TypeError, ValueError) as e:
+            raise ValueError(f'Material “{k}” com dados inválidos.') from e
     for k, t in lib['types'].items():
         try:
             layers = [[str(a), max(0.1, float(b))] for a, b in t['layers']]
             types[str(k)] = dict(name=str(t['name'])[:40] or str(k), col=_color(t.get('col')), w=min(14, max(2, int(t.get('w', 5)))), layers=layers)
-        except (KeyError, TypeError, ValueError):
-            raise ValueError(f'Tipo de parede “{k}” com dados inválidos.')
+        except (KeyError, TypeError, ValueError) as e:
+            raise ValueError(f'Tipo de parede “{k}” com dados inválidos.') from e
         if not layers or any(a not in mats for a, _ in layers):
             raise ValueError(f'O tipo “{t["name"]}” usa um material que não existe ou não tem camadas.')
     if not types:

@@ -3,7 +3,7 @@ import math
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from labredes.constants import KINDS, MATS, WM, HM
+from labredes.constants import HM, KINDS, MATS, WM
 from labredes.levels import OBST
 from labredes.model import is_noise, is_wired
 from labredes.propagation import dist_seg

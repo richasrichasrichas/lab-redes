@@ -3,4 +3,4 @@ from .attacks import ATTACKS, BY_ID, DIAGNOSES
 from .game import LEVEL_NAMES, BlueTeam
 from .topology import LEVELS
 
-__all__ = ['ATTACKS', 'BY_ID', 'DIAGNOSES', 'BlueTeam', 'LEVELS', 'LEVEL_NAMES']
+__all__ = ['ATTACKS', 'BY_ID', 'DIAGNOSES', 'LEVELS', 'LEVEL_NAMES', 'BlueTeam']

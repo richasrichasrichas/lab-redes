@@ -4,11 +4,31 @@ import json
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QIcon, QPixmap
-from PyQt6.QtWidgets import (QColorDialog, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel,
-                             QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTabWidget,
-                             QVBoxLayout, QWidget, QCheckBox)
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QColorDialog,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from labredes import library
+
 from .theme import C, bind_css
 
 
@@ -366,7 +386,7 @@ class MaterialDialog(QDialog):
 
     def _layer_move(self, d):
         k, r = self._tid(), self.layers.currentRow()
-        if k and 0 <= r and 0 <= r + d < len(self.lib['types'][k]['layers']):
+        if k and r >= 0 and 0 <= r + d < len(self.lib['types'][k]['layers']):
             L = self.lib['types'][k]['layers']
             L[r], L[r + d] = L[r + d], L[r]
             self._load_layers(k)

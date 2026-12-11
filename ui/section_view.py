@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QSizePolicy, QWidget
 from labredes.constants import MATS, WM
 from labredes.levels import OBST, quad_of
 from labredes.model import is_ap, is_client
+
 from .helpers import dev_color
 from .theme import C, qc
 
@@ -38,7 +39,7 @@ class SectionView(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         lab = self.lab
-        kx, kz, ztop = self._geo()
+        _kx, _kz, ztop = self._geo()
         p.fillRect(self.rect(), qc(C.card))
         small = QFont(self.font()); small.setPointSizeF(8)
         bold = QFont(small); bold.setBold(True)
@@ -109,7 +110,7 @@ class SectionView(QWidget):
     def mousePressEvent(self, ev):
         if ev.button() != Qt.MouseButton.LeftButton:
             return
-        kx, kz, _ = self._geo()
+        _kx, kz, _ = self._geo()
         z = (self.height() - BOTTOM - ev.position().y()) / kz
         for l in self.lab.M['levels']:
             if l['z'] <= z < l['z'] + l['h']:

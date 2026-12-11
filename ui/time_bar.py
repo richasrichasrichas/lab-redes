@@ -6,6 +6,7 @@ from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from labredes.util import clamp, fmt
+
 from .theme import C, bind_css, qc
 
 SP_MIN, SP_MAX = 50, 1e6  # 0,05 ms a 1 s de tempo simulado por segundo real

@@ -2,8 +2,8 @@
 import math
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class MobilityMixin:

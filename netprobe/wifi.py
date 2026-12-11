@@ -133,19 +133,18 @@ def parse_netsh_interfaces(text):
             d['channel'] = int(v) if v.isdigit() else None
         elif k in ('signal', 'sinal'):
             d['signal_pct'] = int(v.rstrip('%') or 0)
-        elif k.startswith('receive rate') or k.startswith('taxa de recep'):
+        elif k.startswith(('receive rate', 'taxa de recep')):
             d['rx_mbps'] = float(v.replace(',', '.')) if v else None
-        elif k.startswith('transmit rate') or k.startswith('taxa de transm'):
+        elif k.startswith(('transmit rate', 'taxa de transm')):
             d['tx_mbps'] = float(v.replace(',', '.')) if v else None
-        elif k.startswith('authentication') or k.startswith('autentic'):
+        elif k.startswith(('authentication', 'autentic')):
             d['security'] = v
-        elif k.startswith('radio type') or k.startswith('tipo de radio'):
+        elif k.startswith(('radio type', 'tipo de radio')):
             d['radio'] = v
         elif k in ('state', 'estado'):
             d['state'] = v.lower()
-    if not d.get('ssid') or d.get('state', 'connected') not in ('connected', 'conectado', ''):
-        if not d.get('ssid'):
-            return None
+    if (not d.get('ssid') or d.get('state', 'connected') not in ('connected', 'conectado', '')) and not d.get('ssid'):
+        return None
     ch = d.get('channel') or 0
     d['band'] = '2.4' if 0 < ch <= 14 else '5'
     d['freq'] = float(freq_of(d['band'], ch)) if ch else None
@@ -164,7 +163,7 @@ def parse_netsh_networks(text):
             continue
         if re.match(r'^ssid \d+$', k):
             ssid, sec, cur = v, '', None
-        elif k.startswith('authentication') or k.startswith('autentic'):
+        elif k.startswith(('authentication', 'autentic')):
             sec = v
         elif re.match(r'^bssid \d+$', k):
             cur = dict(active=False, ssid=ssid, bssid=v.lower(), channel=None, band='?', freq=None, signal_pct=0, signal_dbm=-100, security=sec)

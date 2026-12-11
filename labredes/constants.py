@@ -1,7 +1,6 @@
 """Constantes físicas, tabelas de materiais, tipos de aparelho e cargas."""
 import math
 
-
 WM, HM, CELL = 60, 36, 0.5
 GX, GY = int(WM / CELL), int(HM / CELL)
 NOISE, PD, ED, ASSOC_MIN, ROAM_HYST, CAPTURE = -95, -82, -62, -88, 6, 10
@@ -15,7 +14,8 @@ INF = float('inf')
 RATES = [(6, 'BPSK 1/2', 4), (9, 'BPSK 3/4', 6), (12, 'QPSK 1/2', 7), (18, 'QPSK 3/4', 10),
          (24, '16-QAM 1/2', 12), (36, '16-QAM 3/4', 16), (48, '64-QAM 2/3', 20), (54, '64-QAM 3/4', 22)]
 
-from .library import FILLS, MATS, wall_db      # noqa: E402,F401  (tipos de parede e enchimentos: editáveis, ver library.py)
+from .library import FILLS, MATS, wall_db
+
 KINDS = {
     'laptop': dict(label='Notebook', role='client', txp=15),
     'phone': dict(label='Celular', role='client', txp=12),

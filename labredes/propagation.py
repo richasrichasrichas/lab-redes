@@ -2,9 +2,9 @@
 import math
 
 from .constants import *
-from .util import *
-from .model import *
 from .levels import RX_H
+from .model import *
+from .util import *
 
 
 def seg_x(ax, ay, bx, by, cx, cy, dx, dy):

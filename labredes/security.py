@@ -1,8 +1,8 @@
 """Segurança Wi-Fi: handshake, rogue AP (evil twin) e deauth forjado."""
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class SecurityMixin:

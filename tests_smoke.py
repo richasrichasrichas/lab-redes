@@ -1,10 +1,11 @@
 """Teste de fumaça sem interface: roda todos os cenários e confere invariantes."""
 import random
 import time
-from labredes import Lab, SCEN
+
+from labredes import SCEN, Lab
 
 random.seed(7)
-for key, (title, tip, build) in SCEN.items():
+for key, (_title, _tip, build) in SCEN.items():
     L = Lab()
     L.load(build)
     t0 = time.perf_counter()
@@ -47,4 +48,5 @@ w = next(d for d in L.devs if d.kind == 'walker'); print('walker', round(w.x,1),
 
 # persistência
 import json
+
 L2 = Lab(); L2.load(data=json.loads(json.dumps(L.to_json()))); print('json ok', len(L2.devs))

@@ -9,7 +9,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ['XDG_CONFIG_HOME'] = os.path.join(tempfile.mkdtemp(), 'cfg')
 
-from labredes import Lab, SCEN
+from labredes import SCEN, Lab
 
 ok = Lab(); ok.load(SCEN['rede'][2]); base = ok.to_json()
 
@@ -40,10 +40,13 @@ for ruim in ({'devs': [{'id': 1, 'kind': 'ap', 'x': 1}], 'walls': []},
 
 # interface: arranque com planta corrompida cai no cenário padrão; Abrir avisa
 from PyQt6.QtWidgets import QApplication, QMessageBox
+
 app = QApplication([])
 from ui import storage, theme
+
 theme.setup(app)
 from ui.main_window import MainWindow
+
 os.makedirs(os.path.dirname(storage.PATH), exist_ok=True)
 json.dump({'devs': [{'id': 1, 'kind': 'ap', 'x': 1}], 'walls': []}, open(storage.PATH, 'w'))
 w = MainWindow(Lab()); w.show(); w.start()

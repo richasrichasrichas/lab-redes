@@ -38,7 +38,7 @@ def query(server, name, timeout=2.0):
             res['rcode'], res['answers'] = r
             if r[0] != 0:
                 res['error'] = {2: 'falha no servidor', 3: 'nome não existe', 5: 'recusado'}.get(r[0], f'código {r[0]}')
-    except socket.timeout:
+    except TimeoutError:
         res['error'] = 'sem resposta'
     except OSError as e:
         res['error'] = e.strerror or str(e)

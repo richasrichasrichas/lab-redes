@@ -3,6 +3,7 @@ from html import escape as esc
 
 from netprobe import STEPS
 from netprobe.analyze import fmt
+
 from .theme import C
 
 COL = lambda: {'bad': C.red, 'warn': C.amber, 'ok': C.green}

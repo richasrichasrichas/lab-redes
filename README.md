@@ -214,6 +214,16 @@ A importação de plantas fica em `floorplan/` (sem Qt: `dxf.py` leitura e recor
 extração e limpeza das paredes, `geometry.py` escala) e em `ui/floorplan_dialog.py` e `ui/floorplan_render.py` (PDF, imagem e
 desenho). O fundo mora em `lab.M['under']`.
 
+## Lint
+
+    pip install ruff
+    ruff check .           # a configuração está em pyproject.toml
+
+Regras de legibilidade e manutenção (imports ordenados, armadilhas comuns, simplificações, padrões lentos), sem
+nada que deixe o laço da simulação mais lento (por isso `min()`/`max()` no lugar de `if` e `zip(strict=True)` ficam
+de fora). A dívida de estilo antiga (várias instruções por linha, nomes de uma letra) está listada em `ignore`
+para ser reativada aos poucos.
+
 ## Teste
 
     python tests_smoke.py      # motor da simulação

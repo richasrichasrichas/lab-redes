@@ -1,8 +1,8 @@
 """Camada MAC: CSMA/CA, backoff, RTS/CTS, ACK, retransmissão e geração de tráfego."""
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class MacMixin:
@@ -42,9 +42,8 @@ class MacMixin:
                 f = rs.q[0]
                 rs.resp = dict(kind='DATA', dst=tx.src, nbytes=f.bytes, rate=rs.curRate, at=S.t + SIFS, frame=f, nav=SIFS + airtime(14, ctrl_rate(rs.curRate)))
                 rs.state = 'sendData'
-        elif tx.kind == 'ACK':
-            if rs.state == 'waitACK':
-                self.success(rs)
+        elif tx.kind == 'ACK' and rs.state == 'waitACK':
+            self.success(rs)
 
     def success(self, s):
         f = s.q.pop(0) if s.q else None
@@ -140,6 +139,5 @@ class MacMixin:
                     if s.bo <= 0:
                         s.bo = 0
                         self.transmit(s)
-        elif state in ('waitACK', 'waitCTS'):
-            if S.t > s.deadline and not s.lock:
-                self.fail(s)
+        elif state in ('waitACK', 'waitCTS') and S.t > s.deadline and not s.lock:
+            self.fail(s)

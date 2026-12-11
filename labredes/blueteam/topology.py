@@ -43,7 +43,7 @@ def build_office(lab, rng, level):
     rooms = ROOMS if n_ap == 3 else [ROOMS[0], ROOMS[2]]
     chans = [1, 6, 11] if n_ap == 3 else [1, 11]
     ap_names = ['AP-Recepção', 'AP-Sala-A', 'AP-Sala-B'] if n_ap == 3 else ['AP-Recepção', 'AP-Sala-B']
-    for (room, x0, x1), ch, nm in zip(rooms, chans, ap_names):
+    for (_room, x0, x1), ch, nm in zip(rooms, chans, ap_names):
         ap = lab.add_dev('ap', (x0 + x1) / 2, 19, name=nm, ch=ch, ssid=CORP, sec='wpa2', pmf=False)
         lab.add_cable(sw.id, ap.id)
         ctx['aps'].append(ap.id)

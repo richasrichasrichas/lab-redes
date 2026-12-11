@@ -2,9 +2,9 @@
 import random
 
 from .constants import *
-from .util import *
 from .model import *
 from .propagation import ov
+from .util import *
 
 
 class AirspaceMixin:

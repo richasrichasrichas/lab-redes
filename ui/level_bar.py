@@ -2,10 +2,10 @@
 import copy
 
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
-                             QTableWidget, QVBoxLayout, QWidget, QHeaderView)
+from PyQt6.QtWidgets import QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget, QVBoxLayout, QWidget
 
 from labredes.constants import MATS
+
 from .theme import C, bind_css
 
 
@@ -132,7 +132,7 @@ class LevelDialog(QDialog):
     def _add(self):
         self.levels = self._read()
         top = max(self.levels, key=lambda l: l['z'])
-        n = max([l['id'] for l in self.levels] + [i for i in self.removed] + [0]) + 1
+        n = max([l['id'] for l in self.levels] + list(self.removed) + [0]) + 1
         self.levels.append(dict(id=n, name=f'Nível {len(self.levels) + 1}', z=round(top['z'] + top['h'], 2), h=3.0, slab='concrete'))
         self._load()
 

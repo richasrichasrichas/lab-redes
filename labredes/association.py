@@ -1,9 +1,9 @@
 """Topologia derivada: associação, roaming, matriz de enlaces."""
 
 from .constants import *
-from .util import *
 from .model import *
 from .propagation import ov, same_ch
+from .util import *
 
 
 class AssociationMixin:

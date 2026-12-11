@@ -68,7 +68,7 @@ assert abs((lab.rx_at(ap, sp, cl.x, cl.y, cl) - free) + OBST['ceiling']['db24'])
 assert abs((lab.rx_at(ap, sp, cl.x, cl.y, cl) - free) + 3) < 1e-9
 ap.z = 2.0; lab.rebuild()                                           # AP abaixo do forro: sem perda
 assert lab.obst_loss(ap.x, ap.y, 2.0, cl.x, cl.y, 1.0, {0}, '2.4') == 0
-fi = [o for o in lab.M['obst'] if o is f][0]; fi['db5'] = 9
+fi = next(o for o in lab.M['obst'] if o is f); fi['db5'] = 9
 ap.z = 2.8; ap.band = '5'; lab.rebuild(); sp5 = lab.spec(ap); assert lab.obst_loss(ap.x, ap.y, 2.8, cl.x, cl.y, 1.0, {0}, '5') == 9    # 5 GHz usa db5
 lab.M['obst'].clear(); lab._ob = None
 ap.band = '2.4'; ap.z = 1.0; lab.rebuild(); free = lab.rx_at(ap, lab.spec(ap), cl.x, cl.y, cl)
@@ -123,14 +123,18 @@ lab.load(lambda L: None); assert len(lab.M['levels']) == 1                      
 
 # ---------------------------------------------------------------- interface: barra de níveis, obstáculos com o mouse, corte, diálogo
 import tempfile
+
 from PyQt6.QtWidgets import QApplication, QMessageBox
+
 tmp = tempfile.mkdtemp(); os.environ['XDG_CONFIG_HOME'] = os.path.join(tmp, 'cfg')
 app = QApplication([])
 from ui import theme, themes
+
 theme.store = themes.Store(os.path.join(tmp, 'tema.json')); theme.setup(app)
-from ui.main_window import MainWindow
 from ui.level_bar import LevelDialog
+from ui.main_window import MainWindow
 from ui.palette_bar import PAL
+
 msgs = []
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 QMessageBox.warning = staticmethod(lambda *a, **k: msgs.append(a[2]))
@@ -155,6 +159,7 @@ w.choose_level(n1); assert ss.hit((20, 20), 13) == {'t': 'dev', 'id': ap.id} and
 w.plan.grab(); w.section.grab()                                                       # desenha sem erro, com fantasmas e corte
 ss.sel = {'t': 'dev', 'id': ap.id}; w.side.props.rebuild()
 from PyQt6.QtWidgets import QComboBox
+
 assert any(c.itemText(0).startswith('Térreo') for c in w.side.props.findChildren(QComboBox))             # o painel do aparelho tem o seletor de nível
 w.side.props._set_dev(ap, 'lv', 0); assert ap.lv == 0 and lab.M['lv'] == 0                                       # mudar o nível do aparelho leva a tela junto
 w.side.props._set_dev(ap, 'z', 2.6); assert ap.z == 2.6 and abs(lab.dev_z(ap) - 2.6) < 1e-9

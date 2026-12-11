@@ -1,9 +1,9 @@
 """Diagnóstico automático da planta."""
 
 from .constants import *
-from .util import *
 from .model import *
-from .propagation import ov, same_ch, ch_name
+from .propagation import ch_name, ov, same_ch
+from .util import *
 
 
 class DiagnosticsMixin:

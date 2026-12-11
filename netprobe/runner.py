@@ -62,7 +62,7 @@ def run_all(progress=None, with_speed=True, cancel=None, ping_count=10, quick=Fa
     for host in INTERNET_HOSTS[:1]:
         inet.append(step('internet', lambda h=host: latency.ping(h, ping_count, lambda i, ms: cb('internet', 'sample', ms), cancel)))
     rep['ping']['internet'] = inet
-    rep['tcp'] = [r for r in (step('tcp', lambda: [latency.tcp_connect(h, p, 4, cancel=cancel) for h, p in TCP_TARGETS]) or [])]
+    rep['tcp'] = list(step('tcp', lambda: [latency.tcp_connect(h, p, 4, cancel=cancel) for h, p in TCP_TARGETS]) or [])
 
     def d():
         servers = list(dict.fromkeys(iface.get('dns') or [])) or []

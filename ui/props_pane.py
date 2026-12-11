@@ -3,15 +3,14 @@ import math
 from html import escape as esc
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                             QScrollArea, QSlider, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSlider, QVBoxLayout, QWidget
 
+from labredes.constants import ALL79, BTLOADS, CH5, CH24, FILLS, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE, RATES, SECS, wall_db
 from labredes.levels import OBST, RX_H
-from labredes.constants import (FILLS, wall_db, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
-                                RATES, SECS, ALL79)
-from labredes.model import (can_move, has_pmf, is_ap, is_bt, is_client, is_noise, is_wired, sec_of, ssid_of)
+from labredes.model import can_move, has_pmf, is_ap, is_bt, is_client, is_noise, is_wired, sec_of, ssid_of
 from labredes.propagation import ch_name
 from labredes.util import dBm, fc_of, fmt, mw
+
 from .bt_map import BtMap
 from .helpers import state_text
 from .html_panes import env_html
@@ -98,7 +97,7 @@ class PropsPane(QScrollArea):
         lab = self._label(label_fn(cur))
         s = QSlider(Qt.Orientation.Horizontal)
         s.setRange(lo, hi)
-        s.setValue(int(round(cur * scale)))
+        s.setValue(round(cur * scale))
 
         def moved(v):
             val = v / scale if scale != 1 else v
@@ -268,7 +267,7 @@ class PropsPane(QScrollArea):
             self._label('Canais que o fone pode usar')
             self.v.addWidget(BtMap(lab, d.id))
         items = [('Apagar', ss.del_sel)]
-        if role and role != 'noise' or is_wired(d):
+        if (role and role != 'noise') or is_wired(d):
             items.append(('Mandar ping a partir daqui', ss.start_ping_from_sel))
         self._buttons(*items)
         self.update_live()

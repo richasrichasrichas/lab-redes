@@ -1,14 +1,14 @@
 """Linha do tempo do ar: uma linha por aparelho, blocos por transmissão (riscados se falharam)."""
 from PyQt6.QtCore import QSize
-from PyQt6.QtGui import QPainter
+from PyQt6.QtGui import QFont, QFontMetricsF, QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from labredes.constants import KINDS
 from labredes.util import clamp, fmt
+
 from .canvas2d import Canvas2D
 from .helpers import dev_color
 from .theme import C, qc
-from PyQt6.QtGui import QFont, QFontMetricsF
 
 
 class TimelineView(QWidget):

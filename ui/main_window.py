@@ -1,36 +1,52 @@
 """Janela principal: junta planta, paleta, controle de tempo, linha do tempo e painéis."""
 import copy
+import json
 import time
-
-from PyQt6.QtCore import QEvent, QObject, QTimer, Qt
-from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
-from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-                             QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QScrollArea, QSlider, QVBoxLayout, QWidget)
-
 from html import escape as esc
 
-from labredes import SCEN, library
-from labredes.util import dBm, fmt
-from . import storage
-import json
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPixmap
+from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QProgressDialog,
+    QPushButton,
+    QScrollArea,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
 
-from netprobe.to_simulation import build as build_net, describe
-from .net_worker import NetWorker
+from labredes import SCEN, library
 from labredes.blueteam import BlueTeam
+from labredes.util import dBm, fmt
+from netprobe.to_simulation import build as build_net
+from netprobe.to_simulation import describe
+
+from . import storage
 from .blue_dialog import BlueTeamDialog
 from .floorplan_dialog import FloorplanDialog
 from .level_bar import LevelBar, LevelDialog
 from .material_dialog import MaterialDialog
-from .section_view import SectionView
+from .net_worker import NetWorker
 from .netprobe_dialog import NetProbeDialog
-from .theme_dialog import ThemeDialog
 from .palette_bar import PaletteBar
-from .resources import resource_path
 from .plan_view import PlanView
 from .ramp_legend import RampLegend
+from .resources import resource_path
+from .section_view import SectionView
 from .session import Session
 from .side_panel import SidePanel
 from .theme import C, bind_css, bind_text
+from .theme_dialog import ThemeDialog
 from .time_bar import TimeBar
 from .timeline_view import TimelineView
 

@@ -2,8 +2,7 @@
 import socket
 import threading
 
-from netprobe import analyze, channel_load
-from netprobe import dns, latency, route, wifi
+from netprobe import analyze, channel_load, dns, latency, route, wifi
 from netprobe.analyze import best_channel
 from netprobe.sysinfo import is_cgnat, is_private
 from netprobe.to_simulation import build, distance_for
@@ -130,6 +129,7 @@ assert analyze(dict(iface=None))[0][0] == 'bad'
 # ponte para a simulação
 b = build(dict(wifi=link))
 from labredes import Lab
+
 L = Lab(); L.load(b)
 assert any(d.name == 'Este computador' for d in L.devs) and sum(1 for d in L.devs if d.kind in ('ap', 'wrouter')) == 5, [d.name for d in L.devs]
 assert build(dict(wifi=None)) is None
@@ -138,7 +138,9 @@ print('netprobe: tudo certo')
 
 # ---- importação para o sandbox: Wi-Fi com topologia completa, cabo, JSON e ping combinado ----
 import json
+
 from netprobe.to_simulation import describe
+
 rep_w = dict(iface=iface, wifi=link, ping=dict(gateway=good, internet=[good]), findings=analyze(dict(iface=iface, wifi=link, ping=dict(gateway=good, internet=[good]))))
 rep_w = json.loads(json.dumps(rep_w))          # relatório salvo e relido de outro computador
 b = build(rep_w)

@@ -57,9 +57,8 @@ class BlueTeam:
             return
         if self.state == 'waiting' and lab.S.t >= self.t_attack:
             self._activate()
-        elif self.state == 'active' and not lab.dirty:
-            if self.diagnosed and (self.contained() or self.damaged()):
-                self.finish()
+        elif self.state == 'active' and not lab.dirty and self.diagnosed and (self.contained() or self.damaged()):
+            self.finish()
 
     def _activate(self):
         lab = self.lab

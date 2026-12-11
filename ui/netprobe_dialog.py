@@ -3,11 +3,12 @@ import json
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QGuiApplication
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar,
-                             QPushButton, QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import QCheckBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
 from netprobe import STEPS
-from netprobe.to_simulation import build as build_simulation, describe
+from netprobe.to_simulation import build as build_simulation
+from netprobe.to_simulation import describe
+
 from .net_charts import ChannelChart, LatencyChart
 from .net_report_html import progress_html, report_html, report_text
 from .net_worker import NetWorker
@@ -155,7 +156,7 @@ class NetProbeDialog(QDialog):
     def save(self):
         if not self.rep:
             return
-        path, flt = QFileDialog.getSaveFileName(self, 'Salvar relatório', 'relatorio-rede.txt', 'Texto (*.txt);;JSON (*.json)')
+        path, _flt = QFileDialog.getSaveFileName(self, 'Salvar relatório', 'relatorio-rede.txt', 'Texto (*.txt);;JSON (*.json)')
         if not path:
             return
         try:

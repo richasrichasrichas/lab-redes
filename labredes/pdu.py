@@ -1,8 +1,8 @@
 """PDUs (pings): roteamento por cabo e pelo ar."""
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class PduMixin:

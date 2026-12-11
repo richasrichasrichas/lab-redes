@@ -1,8 +1,8 @@
 """Micro-ondas: interferência pulsada de 60 Hz que não escuta o canal."""
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class MicrowaveMixin:

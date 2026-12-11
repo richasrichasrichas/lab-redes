@@ -7,7 +7,7 @@ import tempfile
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from ui import themes  # noqa: E402
+from ui import themes
 
 tmp = tempfile.mkdtemp()
 cfg = os.path.join(tmp, 'tema.json')
@@ -89,16 +89,16 @@ assert s.mine[n]['bg'] == '#ffffff' and s.mine[n]['green'] == themes.PRESETS['Cl
 assert themes.contrast_text('#ffeb3b') == '#000000' and themes.contrast_text('#102030') == '#ffffff'
 
 # ---- troca em tempo real na interface ----
-from PyQt6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QLabel
 
-from labredes import Lab  # noqa: E402
-from ui import theme  # noqa: E402
+from labredes import Lab
+from ui import theme
 
 theme.store = themes.Store(os.path.join(tmp, 'ui.json'))
 app = QApplication([])
 theme.setup(app)
-from ui.main_window import MainWindow  # noqa: E402
-from ui.theme_dialog import ThemeDialog  # noqa: E402
+from ui.main_window import MainWindow
+from ui.theme_dialog import ThemeDialog
 
 w = MainWindow(Lab()); w.show()
 lbl = QLabel('x'); theme.bind_css(lbl, lambda: f'color:{theme.C.ink}')
@@ -116,7 +116,8 @@ d.store.export_to(d.store.current, f2)
 d.select('Nord'); d.select(d.store.names()[-1]); d.delete_custom()
 assert d.import_path(f2) and theme.C.bg == '#102030'     # importar aplica e seleciona
 escreve('lixo')
-import PyQt6.QtWidgets as qw  # noqa: E402
+import PyQt6.QtWidgets as qw
+
 qw.QMessageBox.warning = staticmethod(lambda *a, **k: None)  # sem janela de aviso no teste
 assert d.import_path(f) is False
 w.tick()

@@ -1,8 +1,8 @@
 """Geração de tráfego dos clientes (Poisson ou saturado)."""
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class TrafficMixin:

@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QWidget
 
 from labredes.constants import ALL79
 from labredes.propagation import fc_of
+
 from .canvas2d import Canvas2D
 from .helpers import ap_color
 from .theme import C, qc

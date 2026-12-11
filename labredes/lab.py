@@ -1,21 +1,21 @@
 """Classe Lab: junta os módulos de característica."""
+from .airspace import AirspaceMixin
+from .association import AssociationMixin
+from .bluetooth import BluetoothMixin
 from .constants import *
-from .model import PlantMixin, blank_plan
+from .diagnostics import DiagnosticsMixin
+from .engine import EngineMixin
+from .events import EventsMixin
+from .heatmap import HeatmapMixin
 from .levels import LevelsMixin
+from .mac import MacMixin
+from .microwave import MicrowaveMixin
+from .mobility import MobilityMixin
+from .model import PlantMixin, blank_plan
+from .pdu import PduMixin
 from .propagation import PropagationMixin
 from .security import SecurityMixin
-from .heatmap import HeatmapMixin
-from .association import AssociationMixin
-from .airspace import AirspaceMixin
-from .mac import MacMixin
-from .events import EventsMixin
-from .mobility import MobilityMixin
-from .pdu import PduMixin
-from .diagnostics import DiagnosticsMixin
 from .timetravel import TimeTravelMixin
-from .engine import EngineMixin
-from .bluetooth import BluetoothMixin
-from .microwave import MicrowaveMixin
 from .traffic import TrafficMixin
 
 

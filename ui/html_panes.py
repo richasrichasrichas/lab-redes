@@ -1,9 +1,10 @@
 """Painéis só de leitura (Diagnóstico, Estatísticas, Eventos, PDUs), gerados como HTML."""
 from html import escape as esc
 
-from labredes.constants import NOISE, ED, PD, WIRED_US, MATS, FILLS
-from labredes.model import is_ap, is_client, is_bt
-from labredes.util import clamp, fmt, dBm
+from labredes.constants import ED, FILLS, MATS, NOISE, PD, WIRED_US
+from labredes.model import is_ap, is_bt, is_client
+from labredes.util import clamp, dBm, fmt
+
 from .helpers import dev_color
 from .theme import C
 

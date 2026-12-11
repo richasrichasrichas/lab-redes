@@ -2,10 +2,10 @@
 import math
 
 from .constants import *
-from .util import *
-from .model import *
-from .propagation import seg_x, ov, same_ch
 from .levels import RX_H, seg_prism
+from .model import *
+from .propagation import ov, same_ch, seg_x
+from .util import *
 
 
 def ramp_color(stops, v):

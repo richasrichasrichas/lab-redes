@@ -6,11 +6,11 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage, QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from labredes.constants import FILLS, BT_THR, GX, GY, HM, KINDS, MATS, PD, WM
+from labredes.constants import BT_THR, FILLS, GX, GY, HM, KINDS, MATS, PD, WM
 from labredes.levels import OBST
-from labredes.model import is_ap, is_client, is_noise, is_rogue, can_move
+from labredes.model import can_move, is_ap, is_client, is_noise, is_rogue, ssid_of
 from labredes.util import clamp, fmt, thr_of
-from labredes.model import ssid_of
+
 from .canvas2d import Canvas2D
 from .helpers import ap_color, dev_color, state_text
 from .icons import icon
@@ -311,7 +311,7 @@ class PlanView(QWidget):
                 c.beginPath(); c.arc(x, y, s * 2, 0, 7); c.stroke(); c.restore()
                 c.text('⚠ AP falso', x, y - s * 2.3, size=12, weight=800, col=C.red)
             nm = d.name
-            if small and (nm.startswith('Notebook ') or nm.startswith('Celular ')):
+            if small and (nm.startswith(('Notebook ', 'Celular '))):
                 nm = nm.split(' ', 1)[1]
             c.text(nm, x, y + s * 1.45 + 9, size=10 if small else 12, weight=700)
             if is_ap(d) and not small:

@@ -3,8 +3,8 @@ import math
 import random
 
 from .constants import *
-from .util import *
 from .model import *
+from .util import *
 
 
 class BluetoothMixin:

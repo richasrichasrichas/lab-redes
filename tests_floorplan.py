@@ -15,12 +15,15 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 tmp = tempfile.mkdtemp()
 os.environ['XDG_CONFIG_HOME'] = os.path.join(tmp, 'cfg')
 
+import make_examples as ex
+
+from floorplan import dwg, geometry
+from floorplan import walls as W
+from floorplan.dxf import DxfError, is_wall_layer, load_dxf
 from labredes import Lab
 from labredes.constants import CELL, GX, GY, MATS
 from labredes.propagation import seg_x
-from floorplan import dwg, geometry, walls as W
-from floorplan.dxf import DxfError, is_wall_layer, load_dxf
-import make_examples as ex
+
 
 # ---------------------------------------------------------------- mapa de calor: a versão por faixas angulares é idêntica à ingênua
 def naive_grid(lab, d):
@@ -61,6 +64,7 @@ t = time.time(); lab.grid_for(ap); assert time.time() - t < .25, 'o mapa de calo
 
 # ---------------------------------------------------------------- enchimento das paredes
 from labredes.constants import FILLS, wall_db
+
 lab = Lab(); lab.load(lambda L: None)
 ap = lab.add_dev('ap', 10, 10); lab.rebuild()
 w = lab.add_wall(15, 0, 15, 30, 'drywall'); assert 'fill' not in w and wall_db(w, 'l24') == MATS['drywall']['l24']
@@ -90,6 +94,7 @@ assert geometry.overflow(-2, 0, 70, 36) == dict(left=2, top=0, right=8, bottom=0
 dxf_path, pdf_path = os.path.join(tmp, 'e.dxf'), os.path.join(tmp, 'e.pdf')
 ex.office_dxf(dxf_path); ex.office_pdf(pdf_path)
 import ezdxf
+
 doc = ezdxf.readfile(dxf_path)                                                          # variante com um traço esquecido muito longe
 doc.modelspace().add_line((900000, 900000), (900001, 900001), dxfattribs={'layer': 'A-FURN'})
 stray_path = os.path.join(tmp, 'e-stray.dxf'); doc.saveas(stray_path)
@@ -111,7 +116,7 @@ assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 0, 0, max_walls=5)[1][
 assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 100, 100)[1]['kept'] == 0     # tudo fora da planta
 assert W.extract_walls(plan, ['A-WALL'], plan.core, .001, 40, 20)[1]['kept'] > 0       # parte dentro: recorta
 for w in W.extract_walls(plan, ['A-WALL'], plan.core, .001, 40, 20)[0]:
-    assert 0 <= min(w[0], w[2]) and max(w[0], w[2]) <= 60 and 0 <= min(w[1], w[3]) and max(w[1], w[3]) <= 36
+    assert min(w[0], w[2]) >= 0 and max(w[0], w[2]) <= 60 and min(w[1], w[3]) >= 0 and max(w[1], w[3]) <= 36
 open(os.path.join(tmp, 'ruim.dxf'), 'w').write('isto não é um DXF')
 try:
     load_dxf(os.path.join(tmp, 'ruim.dxf')); raise SystemExit('leu DXF inválido')
@@ -165,8 +170,10 @@ if old_env:
 
 # ---------------------------------------------------------------- PDF e imagem
 from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
+
 app = QApplication([])
 from ui import floorplan_render as fr
+
 pages = fr.pdf_pages(pdf_path)
 assert len(pages) == 1 and abs(pages[0][0] - 1190.55) < 1 and pages[0][0] > pages[0][1]       # A3 paisagem
 img = fr.render_pdf(pdf_path)
@@ -203,10 +210,12 @@ lab.load(lambda L: None); assert lab.M['under'] == {}                           
 
 # ---------------------------------------------------------------- interface: diálogo e janela principal
 from ui import theme, themes
+
 theme.store = themes.Store(os.path.join(tmp, 'tema.json'))
 theme.setup(app)
 from ui.floorplan_dialog import FloorplanDialog
 from ui.main_window import MainWindow
+
 QMessageBox.warning = staticmethod(lambda *a, **k: None)
 lab = Lab(); w = MainWindow(lab); w.show()
 d = FloorplanDialog(w, existing_walls=1)

@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QScrollArea, QToo
 
 from labredes.constants import MATS
 from labredes.levels import OBST
+
 from .icons import make_icon
 
 PAL = [

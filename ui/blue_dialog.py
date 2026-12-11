@@ -2,10 +2,10 @@
 import time
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget, QTabWidget,
-                             QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget, QTabWidget, QTextBrowser, QVBoxLayout, QWidget
 
 from labredes.blueteam import LEVEL_NAMES, LEVELS
+
 from .blue_html import feed_html, inventory_html, result_html
 from .theme import C, bind_css
 

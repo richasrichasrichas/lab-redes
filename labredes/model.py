@@ -5,10 +5,10 @@ import random
 import time
 
 from . import library
-from .levels import blank_level, clean_levels
 from .constants import *
-from .util import *
+from .levels import blank_level, clean_levels
 from .model import *
+from .util import *
 
 
 class Dev:
@@ -21,7 +21,7 @@ class Dev:
     def __getattr__(self, k):
         if k.startswith('__'):
             raise AttributeError(k)
-        return None
+        return
 
     def to_json(self):
         return dict(self.__dict__)

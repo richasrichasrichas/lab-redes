@@ -6,6 +6,7 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from netprobe.analyze import best_channel, channel_load
+
 from .theme import C, qc
 
 
