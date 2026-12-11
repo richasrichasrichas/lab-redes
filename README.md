@@ -226,6 +226,11 @@ para ser reativada aos poucos.
 
 ## Teste
 
+    pip install -r requirements-dev.txt
+    pytest -q                  # roda todos os tests_*.py abaixo, um por teste
+
+Ou cada um sozinho:
+
     python tests_smoke.py      # motor da simulação
     python tests_netprobe.py   # analisadores de saída (Linux, Windows en/pt), DNS, diagnóstico
     python tests_themes.py     # temas: perfis, importar/exportar, troca em tempo real

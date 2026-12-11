@@ -62,3 +62,6 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["labredes", "ui", "floorplan", "netprobe"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

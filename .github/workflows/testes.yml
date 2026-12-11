@@ -19,8 +19,6 @@ jobs:
           python-version: '3.12'
       - name: Dependências do Qt no Linux
         run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
-      - run: pip install -r requirements.txt ruff
+      - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: ruff check .
-      - name: Testes
-        run: |
-          for t in tests_*.py; do echo "== $t"; python "$t" || exit 1; done
+      - run: pytest -q
