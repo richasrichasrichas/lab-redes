@@ -233,3 +233,14 @@ assert 'walls' not in r and r['under']['w'] == 70
 d2 = FloorplanDialog(w); d2.load_path(png); d2.rot.setCurrentIndex(1)
 assert d2.kind == 'img' and abs(d2._aspect() - la.width() / la.height()) < .01                  # girar 90° troca a proporção
 print('plantas: tudo certo')
+
+# aviso de escala: o molde de 13 cm (unidade em polegadas) não passa batido
+import ezdxf
+
+_doc = ezdxf.new('R2010'); _doc.header['$INSUNITS'] = 1                                    # polegadas
+_doc.modelspace().add_lwpolyline([(0, 0), (5, 0), (5, 4), (0, 4)], close=True)
+_mini = os.path.join(tmp, 'mini.dxf'); _doc.saveas(_mini)
+d = FloorplanDialog(w)
+assert d.load_path(_mini) and 'só 13 cm' in d.warn.text(), d.warn.text()
+d.load_path(dxf_path); assert 'só' not in d.warn.text() and 'grande demais' not in d.warn.text(), d.warn.text()
+print('escala: tudo certo')

@@ -359,6 +359,12 @@ class FloorplanDialog(QDialog):
                           'Mude a posição ou confira a escala.' if bad else '')
         if self.plan is not None:
             self.unit_scale = w / self._extent_w()
+            real = self._extent_w() * self.plan.units_m             # tamanho que o arquivo declara (a caixa de largura não desce de 0,5 m)
+            if not bad and not 2 <= real <= 300:
+                tam = f'{real * 100:.0f} cm' if real < 1 else f'{real:.1f} m'
+                self.warn.setText(f'Pelo arquivo (unidade: {self.plan.units_name}) o desenho tem só {tam} de largura' if real < 2
+                                  else f'Pelo arquivo (unidade: {self.plan.units_name}) o desenho tem {tam} de largura, grande demais para uma planta')
+                self.warn.setText(self.warn.text() + '. Confira a unidade ou use “Calibrar por uma medida”.')
         self.preview.update()
 
     def _width_changed(self, _):
