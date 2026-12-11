@@ -237,8 +237,7 @@ class MainWindow(QMainWindow):
     # ---------- início ----------
     def start(self):
         saved = storage.read()
-        if saved and saved['devs']:
-            self.load_scenario(None, saved)
+        if saved and saved['devs'] and self._load_data(saved, avisar=False):
             self.scen.setCurrentIndex(self.scen.findData('vazio'))
         else:
             self.load_scenario('oculto')
@@ -571,7 +570,17 @@ class MainWindow(QMainWindow):
         if not data:
             QMessageBox.warning(self, 'Arquivo inválido', 'Esse arquivo não parece ser uma planta deste laboratório.')
             return
-        self.load_scenario(None, data)
+        self._load_data(data)
+
+    def _load_data(self, data, avisar=True):
+        """Carrega uma planta; se estiver corrompida, avisa e mantém o que estava aberto."""
+        try:
+            self.load_scenario(None, data)
+            return True
+        except ValueError as e:
+            if avisar:
+                QMessageBox.warning(self, 'Arquivo inválido', str(e))
+            return False
 
     # ---------- laço de tempo ----------
     def tick(self):

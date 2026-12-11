@@ -187,20 +187,28 @@ class PlantMixin:
         except ValueError:
             library.apply(None)
         devs = []
-        for o in data['devs']:
-            o = dict(o)
-            devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
+        try:
+            for o in data['devs']:
+                o = dict(o)
+                o['load'] = o['load'] if o.get('load') in LOADS else 'off' if 'load' in o else None
+                if o['load'] is None:
+                    del o['load']
+                devs.append(Dev(o.pop('id'), o.pop('kind'), o.pop('x'), o.pop('y'), o.pop('name'), **o))
+            if not all(isinstance(w, dict) and all(k in w for k in ('id', 'x1', 'y1', 'x2', 'y2')) for w in data.get('walls', [])):
+                raise KeyError('walls')
+        except (KeyError, TypeError, ValueError) as e:
+            raise ValueError(f'planta inválida (campo ausente ou errado: {e})') from e
         under = data.get('under')
         if isinstance(under, dict) and under.get('png'):          # formato antigo: um só fundo, no térreo
             under = {'0': under}
         levels = clean_levels(data.get('levels'))
         ids = {l['id'] for l in levels}
-        self.M = dict(devs=devs, walls=list(data['walls']), cables=list(data['cables']), obst=[o for o in data.get('obst', []) if isinstance(o, dict)],
+        self.M = dict(devs=devs, walls=list(data.get('walls', [])), cables=list(data.get('cables', [])), obst=[o for o in data.get('obst', []) if isinstance(o, dict)],
                       env=dict(data.get('env', {'n': 3})), seq=data.get('seq', 1), levels=levels,
                       lv=data.get('lv') if data.get('lv') in ids else levels[0]['id'],
                       under={str(k): dict(v) for k, v in under.items() if isinstance(v, dict) and v.get('png')} if isinstance(under, dict) else {})     # plantas de fundo, uma por nível
         for w in self.M['walls']:
-            if w['mat'] not in library.MATS:
+            if w.get('mat') not in library.MATS:
                 w['mat'] = library.default_type()
         self._reindex()
         self._levels_changed()

@@ -57,12 +57,20 @@ class EngineMixin:
                 self.pdu_forward(m['p'])
 
     def load(self, builder=None, data=None):
+        antiga = getattr(self, 'M', None), library.current(), getattr(self, '_dm', {})
         self.M = blank_plan()
         self._dm = {}
         self._levels_changed()
         library.apply(None)                            # cada planta começa com os materiais padrão (a salva traz os seus)
         if data:
-            self.from_json(data)
+            try:
+                self.from_json(data)
+            except ValueError:                         # planta corrompida: fica tudo como estava
+                if antiga[0] is not None:
+                    self.M, self._dm = antiga[0], antiga[2]
+                    library.apply(antiga[1])
+                    self._levels_changed()
+                raise
         elif builder:
             builder(self)
         self.ASSOC = {}
