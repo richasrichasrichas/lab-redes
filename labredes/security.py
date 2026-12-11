@@ -1,13 +1,8 @@
 """Segurança Wi-Fi: handshake, rogue AP (evil twin) e deauth forjado."""
-import copy
-import math
-import random
-import time
 
 from .constants import *
 from .util import *
 from .model import *
-from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
 
 
 class SecurityMixin:

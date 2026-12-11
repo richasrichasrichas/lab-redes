@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, 
                              QScrollArea, QSlider, QVBoxLayout, QWidget)
 
 from labredes.levels import OBST, RX_H
-from labredes.constants import (FILLS, wall_db, ASSOC_MIN, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
+from labredes.constants import (FILLS, wall_db, BTLOADS, CH24, CH5, KINDS, LOADS, MATS, MMODES, MSPEEDS, NOISE,
                                 RATES, SECS, ALL79)
 from labredes.model import (can_move, has_pmf, is_ap, is_bt, is_client, is_noise, is_wired, sec_of, ssid_of)
 from labredes.propagation import ch_name

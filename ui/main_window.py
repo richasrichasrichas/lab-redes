@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox
 from html import escape as esc
 
 from labredes import SCEN, library
-from labredes.constants import MATS
 from labredes.util import dBm, fmt
 from . import storage
 import json
@@ -101,7 +100,7 @@ class MainWindow(QMainWindow):
         lv.addWidget(self.plan)
         self.hint = QLabel(self.plan)
         self.hint.move(10, 10)
-        self.hint.setStyleSheet(f'background:rgba(128,128,128,40); border-radius:8px; padding:3px 10px; font-weight:600;')
+        self.hint.setStyleSheet('background:rgba(128,128,128,40); border-radius:8px; padding:3px 10px; font-weight:600;')
         self.hint.hide()
         self.probe = QLabel(PROBE_IDLE)
         self.probe.setTextFormat(Qt.TextFormat.RichText)
@@ -244,7 +243,7 @@ class MainWindow(QMainWindow):
             self.scen.setCurrentIndex(self.scen.findData('oculto'))
         self.timebar.set_mode('sim')
         self.timebar.set_play(True)
-        self.legend.set_layer(ss_layer := self.ss.layer)
+        self.legend.set_layer(self.ss.layer)
         self.timer.start()
 
     def load_scenario(self, key, data=None):

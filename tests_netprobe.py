@@ -87,7 +87,6 @@ assert [x['ip'] for x in route.parse(TP)] == ['172.16.65.1', '10.1.1.1']
 # DNS contra um servidor falso local
 def fake(sock):
     data, addr = sock.recvfrom(512)
-    q = data[:12]
     resp = data[:2] + b'\x81\x80' + data[4:6] + b'\x00\x01\x00\x00\x00\x00' + data[12:] + b'\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x3c\x00\x04\x01\x02\x03\x04'
     sock.sendto(resp, addr)
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('127.0.0.1', 0))

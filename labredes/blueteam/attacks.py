@@ -3,7 +3,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable
 
-from ..model import ap_on, has_pmf, is_ap, is_client, sec_of, ssid_of
+from ..model import has_pmf, is_ap, is_client, sec_of
 from ..constants import PD
 from ..propagation import ov, same_ch
 from .topology import CORP, GUEST, clamp_xy, near

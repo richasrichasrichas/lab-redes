@@ -61,7 +61,7 @@ def report_html(rep):
         def drow(s, tag):
             return (f'<tr><td>{esc(s["server"])} <span style="color:{C.mute};">{tag}</span></td><td align=right>{s["ok"]}/{s["total"]}</td><td align=right>{fmt(s["avg"], 1)}</td><td>{esc(s["error"] or "")}</td></tr>')
         sysd = d['system']
-        h += _section('DNS', f'<table width=100% cellspacing=0 cellpadding=2><tr><th align=left>Servidor</th><th>OK</th><th>média ms</th><th align=left>Erro</th></tr>'
+        h += _section('DNS', '<table width=100% cellspacing=0 cellpadding=2><tr><th align=left>Servidor</th><th>OK</th><th>média ms</th><th align=left>Erro</th></tr>'
                       + ''.join(drow(s, '(configurado)') for s in d['servers']) + ''.join(drow(s, '(público, referência)') for s in d['public'])
                       + f'<tr><td>Resolvedor do sistema</td><td align=right>{sysd["ok"]}/{sysd["total"]}</td><td align=right>{fmt(sysd["avg"], 1)}</td><td></td></tr></table>')
     t = rep.get('trace')

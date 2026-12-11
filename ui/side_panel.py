@@ -3,7 +3,6 @@ from PyQt6.QtCore import QUrl, Qt
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QPushButton, QStackedWidget,
                              QTextBrowser, QVBoxLayout, QWidget)
 
-from labredes.constants import MATS
 from .html_panes import diag_html, log_html, pdu_html, stats_html
 from .props_pane import PropsPane
 from .theme import C

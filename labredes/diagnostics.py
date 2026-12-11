@@ -1,13 +1,9 @@
 """Diagnóstico automático da planta."""
-import copy
-import math
-import random
-import time
 
 from .constants import *
 from .util import *
 from .model import *
-from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
+from .propagation import ov, same_ch, ch_name
 
 
 class DiagnosticsMixin:
@@ -22,7 +18,7 @@ class DiagnosticsMixin:
             if not ap:
                 out.append(('bad', f'{c.name} está sem sinal', f'Nenhum AP chega a {c.name} com pelo menos {dBm(ASSOC_MIN)}. Aproxime um AP ou remova paredes no caminho.'))
                 continue
-            down, up = lp(ap, c), lp(c, ap)
+            down = lp(ap, c)
             rd, ru = self.rate_for(ap.id, c.id), self.rate_for(c.id, ap.id)
             if down - NOISE < 15:
                 out.append(('warn', f'{c.name} com sinal fraco', f'Do {ap.name} chegam {dBm(down)} (SNR {fmt(down - NOISE)} dB), então a taxa cai para {rd} Mbps. Quadros mais lentos ocupam o ar por mais tempo e atrasam todos os outros aparelhos do canal.'))

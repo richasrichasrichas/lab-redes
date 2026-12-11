@@ -5,9 +5,8 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from labredes import Lab
-from labredes.blueteam import ATTACKS, BY_ID, DIAGNOSES, BlueTeam
+from labredes.blueteam import ATTACKS, DIAGNOSES, BlueTeam
 from labredes.blueteam.attacks import _cfg_channel_done, _jam_hits
-from labredes.model import is_client
 
 
 def run_to_attack(bt):

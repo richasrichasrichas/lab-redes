@@ -5,7 +5,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from labredes.constants import KINDS, MATS, WM, HM
 from labredes.levels import OBST
-from labredes.model import is_client, is_noise, is_wired
+from labredes.model import is_noise, is_wired
 from labredes.propagation import dist_seg
 from labredes.util import clamp
 

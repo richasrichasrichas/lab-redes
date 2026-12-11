@@ -3,7 +3,6 @@ from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QWidget
 
 from labredes.constants import ALL79
-from labredes.model import ap_on
 from labredes.propagation import fc_of
 from .canvas2d import Canvas2D
 from .helpers import ap_color

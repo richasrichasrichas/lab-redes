@@ -1,13 +1,10 @@
 """Mapas de calor (RSSI, SINR, taxa, células), máscaras de cobertura e sonda."""
-import copy
 import math
-import random
-import time
 
 from .constants import *
 from .util import *
 from .model import *
-from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
+from .propagation import seg_x, ov, same_ch
 from .levels import RX_H, seg_prism
 
 

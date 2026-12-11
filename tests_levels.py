@@ -8,9 +8,9 @@ import sys
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from labredes import Lab, library
+from labredes import Lab
 from labredes.constants import CELL, GX, GY, MATS
-from labredes.levels import OBST, RX_H, clean_levels, quad_of, seg_prism
+from labredes.levels import OBST, clean_levels, quad_of, seg_prism
 
 
 def fresh():
@@ -154,7 +154,7 @@ w.choose_level(0); assert ss.hit((20, 20), 13) is None and ss.hit((5, 5), 13)['t
 w.choose_level(n1); assert ss.hit((20, 20), 13) == {'t': 'dev', 'id': ap.id} and ss.hit((5, 5), 13) is None       # nem o obstáculo de baixo
 w.plan.grab(); w.section.grab()                                                       # desenha sem erro, com fantasmas e corte
 ss.sel = {'t': 'dev', 'id': ap.id}; w.side.props.rebuild()
-from PyQt6.QtWidgets import QComboBox, QLabel
+from PyQt6.QtWidgets import QComboBox
 assert any(c.itemText(0).startswith('Térreo') for c in w.side.props.findChildren(QComboBox))             # o painel do aparelho tem o seletor de nível
 w.side.props._set_dev(ap, 'lv', 0); assert ap.lv == 0 and lab.M['lv'] == 0                                       # mudar o nível do aparelho leva a tela junto
 w.side.props._set_dev(ap, 'z', 2.6); assert ap.z == 2.6 and abs(lab.dev_z(ap) - 2.6) < 1e-9

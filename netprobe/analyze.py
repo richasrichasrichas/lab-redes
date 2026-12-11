@@ -87,7 +87,7 @@ def _channels(f, link, nets):
     elif same:
         f.append(('warn', f'{len(same)} rede{"s" if len(same) > 1 else ""} no mesmo canal ({ch})', 'Os APs esperam a vez uns dos outros. Pouco grave com poucos aparelhos, mas piora no horário de pico.'))
     if near:
-        f.append(('bad' if band == '2.4' else 'warn', f'Sobreposição parcial com {len(near)} rede{"s" if len(near) > 1 else ""}', f'Canais vizinhos no 2,4 GHz se cruzam e o preâmbulo do outro não é reconhecido, então não esperam a vez e se atrapalham. Isso costuma ser pior que dividir o mesmo canal. Use 1, 6 ou 11.'))
+        f.append(('bad' if band == '2.4' else 'warn', f'Sobreposição parcial com {len(near)} rede{"s" if len(near) > 1 else ""}', 'Canais vizinhos no 2,4 GHz se cruzam e o preâmbulo do outro não é reconhecido, então não esperam a vez e se atrapalham. Isso costuma ser pior que dividir o mesmo canal. Use 1, 6 ou 11.'))
     if rec and rec != ch and load.get(rec, 0) * 2 < load.get(ch, 0):
         db = lambda v: 'abaixo de −95 dBm' if v < mw(-95) else f'{fmt(10 * math.log10(v))} dBm'
         f.append(('warn', f'Canal {rec} está bem mais livre', f'Mudar o AP do canal {ch} para o {rec} reduz a interferência somada das vizinhas de {db(load[ch])} para {db(load[rec])}.'))

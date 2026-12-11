@@ -3,7 +3,6 @@
     python tools/make_examples.py
 """
 import os
-import sys
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'examples')

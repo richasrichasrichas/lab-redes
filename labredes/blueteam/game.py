@@ -4,7 +4,7 @@ import time
 
 from ..model import ap_on
 from .attacks import ATTACKS, BY_ID, DIAGNOSES
-from .topology import LEVELS, build_office
+from .topology import build_office
 
 PAR = {1: 240, 2: 200, 3: 160}          # segundos de relógio para a nota máxima de rapidez
 LEVEL_NAMES = {1: 'Fácil', 2: 'Médio', 3: 'Difícil'}

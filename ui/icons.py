@@ -1,13 +1,12 @@
 """Ícones dos aparelhos, ferramentas e materiais (desenhados, sem imagens)."""
 import math
 
-from PyQt6.QtCore import QSize
 from PyQt6.QtGui import QIcon, QPainter, QPixmap, QColor
 
 from labredes.constants import MATS
 from labredes.levels import OBST
 from .canvas2d import Canvas2D
-from .theme import C, qc
+from .theme import C
 
 PI = math.pi
 

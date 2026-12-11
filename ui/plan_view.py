@@ -2,15 +2,13 @@
 import math
 import time
 
-from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QCursor, QImage, QPainter
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QImage, QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from labredes.constants import FILLS, BT_THR, GX, GY, HM, KINDS, MATS, PD, WM
-from labredes.heatmap import RAMPS
 from labredes.levels import OBST
 from labredes.model import is_ap, is_client, is_noise, is_rogue, can_move
-from labredes.propagation import ch_name
 from labredes.util import clamp, fmt, thr_of
 from labredes.model import ssid_of
 from .canvas2d import Canvas2D
@@ -99,7 +97,7 @@ class PlanView(QWidget):
         S = lab.S
         CW, CH = self.width(), self.height()
         PX = self.px = CW / WM
-        sel, tool, pending, drag = ss.sel, ss.tool, ss.pending, ss.drag
+        sel, pending, drag = ss.sel, ss.pending, ss.drag
         c.fillStyle = C.soft
         c.fillRect(0, 0, CW, CH)
         c.strokeStyle, c.lineWidth = C.line, 1

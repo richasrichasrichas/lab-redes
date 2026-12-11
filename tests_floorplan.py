@@ -16,10 +16,10 @@ tmp = tempfile.mkdtemp()
 os.environ['XDG_CONFIG_HOME'] = os.path.join(tmp, 'cfg')
 
 from labredes import Lab
-from labredes.constants import CELL, GX, GY, INF, MATS
+from labredes.constants import CELL, GX, GY, MATS
 from labredes.propagation import seg_x
 from floorplan import dwg, geometry, walls as W
-from floorplan.dxf import DxfError, DxfPlan, is_wall_layer, load_dxf
+from floorplan.dxf import DxfError, is_wall_layer, load_dxf
 import make_examples as ex
 
 # ---------------------------------------------------------------- mapa de calor: a versão por faixas angulares é idêntica à ingênua

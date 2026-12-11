@@ -1,8 +1,5 @@
 """Propagação: perda no caminho, paredes, espectro e sobreposição de canais."""
-import copy
 import math
-import random
-import time
 
 from .constants import *
 from .util import *

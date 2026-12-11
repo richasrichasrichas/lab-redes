@@ -1,13 +1,9 @@
 """Viagem no tempo por instantâneos da simulação."""
 import copy
-import math
-import random
-import time
 
 from .constants import *
 from .util import *
 from .model import *
-from .propagation import seg_x, dist_seg, ov, same_ch, ch_name
 
 
 class TimeTravelMixin:

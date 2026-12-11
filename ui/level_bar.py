@@ -1,7 +1,7 @@
 """Barra de níveis: escolher o nível em exibição, criar níveis e editar cotas, pés-direitos e lajes."""
 import copy
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QTableWidget, QVBoxLayout, QWidget, QHeaderView)
 

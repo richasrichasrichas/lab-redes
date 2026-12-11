@@ -8,7 +8,7 @@ import math
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QBrush
 
-from .theme import C, qc
+from .theme import C
 
 
 def _col(v):

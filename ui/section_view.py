@@ -39,7 +39,6 @@ class SectionView(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         lab = self.lab
         kx, kz, ztop = self._geo()
-        W, H = self.width(), self.height()
         p.fillRect(self.rect(), qc(C.card))
         small = QFont(self.font()); small.setPointSizeF(8)
         bold = QFont(small); bold.setBold(True)
