@@ -211,15 +211,14 @@ QMessageBox.warning = staticmethod(lambda *a, **k: None)
 lab = Lab(); w = MainWindow(lab); w.show()
 d = FloorplanDialog(w, existing_walls=1)
 assert not d.load_path(os.path.join(tmp, 'p.dwg')) or True                                     # sem conversor no PATH real: só não pode quebrar
-assert d.load_path(stray_path) and abs(d.width.value() - 40.8) < .1 and d.make_walls.isChecked()
-d._compute_walls(); assert len(d.preview.walls) == 9
+assert d.load_path(stray_path) and abs(d.width.value() - 40.8) < .1 and not d.make_walls.isChecked() and not d.wall_box.isVisibleTo(d)
 d.crop.setChecked(False); assert d.width.value() > 800                                         # sem o recorte o traço perdido encolhe tudo
 d.crop.setChecked(True); assert abs(d.width.value() - 40.8) < .1                              # a escala (mm) se mantém ao religar
 d._import(); res = d.result_data
-assert len(res['walls']) == 9 and res['under']['name'] == 'e-stray.dxf' and not res['replace_walls']
+assert res['walls'] == [] and res['under']['name'] == 'e-stray.dxf' and not res['replace_walls']
 n = len(lab.M['walls']); before = w.plan.grab().toImage()
 w.apply_floorplan(res); app.processEvents()
-assert len(lab.M['walls']) == n + 9 and lab.M['under']['0'] and w.under_chk.isVisibleTo(w)
+assert len(lab.M['walls']) == n and lab.M['under']['0'] and w.under_chk.isVisibleTo(w)
 assert w.plan.grab().toImage() != before                                                        # o fundo realmente foi desenhado
 w.under_chk.setChecked(False); assert lab.M['under']['0']['visible'] is False
 w.under_chk.setChecked(True); w.under_op.setValue(100); assert lab.M['under']['0']['opacity'] == 1.0

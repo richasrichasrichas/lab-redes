@@ -100,7 +100,7 @@ class FloorplanDialog(QDialog):
         title.setStyleSheet('font-size:20px; font-weight:800;')
         form.addWidget(title)
         intro = QLabel('O desenho entra como fundo da planta, na escala certa, para você posicionar os APs sobre as paredes reais. '
-                       'PDF e imagem servem de guia; no DXF e no DWG as paredes também podem ser criadas automaticamente.')
+                       'PDF, DXF, DWG e imagem entram do mesmo jeito: só como imagem de referência, sem criar paredes.')
         intro.setWordWrap(True)
         bind_css(intro, lambda: f'color:{C.mute}; font-size:12px;')
         form.addWidget(intro)
@@ -128,6 +128,7 @@ class FloorplanDialog(QDialog):
         self.layers = QTreeWidget()
         self.layers.setColumnCount(4)
         self.layers.setHeaderLabels(['Camada', 'Mostrar', 'Parede', 'Linhas'])
+        self.layers.setColumnHidden(2, True)
         self.layers.setRootIsDecorated(False)
         self.layers.setMinimumHeight(150)
         self.layers.itemChanged.connect(self._layers_changed)
@@ -288,7 +289,7 @@ class FloorplanDialog(QDialog):
         cad = self.plan is not None
         self.page_row.setVisible(self.kind == 'pdf' and len(self.pages) > 1)
         self.layers.setVisible(cad)
-        self.wall_box.setVisible(cad)
+        self.wall_box.setVisible(False)                    # CAD também é só referência de fundo: nada de paredes automáticas
         self.lineart.setVisible(not cad)
         self.rot.setVisible(not cad)
         self.crop.setVisible(cad)
@@ -303,7 +304,6 @@ class FloorplanDialog(QDialog):
                 self.layers.addTopLevelItem(it)
             for i in range(4):
                 self.layers.resizeColumnToContents(i)
-            self.make_walls.setChecked(any(is_wall_layer(n) for n in self.plan.layers))
         self.layers.blockSignals(False)
         self.rebuild()
         if cad:
@@ -479,8 +479,7 @@ class FloorplanDialog(QDialog):
     def _import(self):
         if self.img is None:
             return
-        self._compute_walls()
-        walls = list(self.preview.walls) if self.make_walls.isChecked() and self.plan is not None else []
+        walls = []
         w = self.width.value()
         h = w * self._aspect()
         self.result_data = dict(
