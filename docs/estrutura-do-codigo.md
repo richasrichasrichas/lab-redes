@@ -23,7 +23,7 @@ Um módulo por característica: para mudar uma coisa, mexa só no módulo dela.
 | `timetravel.py` | instantâneos; voltar e avançar eventos |
 | `events.py` | lista de eventos e avisos flutuantes |
 | `engine.py` | passo de 1 µs, carga de cenários, laço em tempo real |
-| `scenarios.py` | os 13 cenários prontos |
+| `scenarios.py` | os 15 cenários prontos |
 
 `ui/` é a interface PyQt6:
 
