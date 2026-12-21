@@ -4,6 +4,8 @@ Segue, em linhas gerais, o [Keep a Changelog](https://keepachangelog.com/pt-BR/1
 
 ## [Não lançado]
 
+## [0.1.4] — 21 de dezembro de 2026
+
 ### Adicionado
 - Cenários “IPAM: planta REV-02 (atual)” e “IPAM: planta REV-03 (corrigida)”: dois pavimentos com os 7 APs do estudo de caso, antes e depois das correções.
 - Desfazer e refazer (`Ctrl+Z`, `Ctrl+Shift+Z`), com até 100 passos.
