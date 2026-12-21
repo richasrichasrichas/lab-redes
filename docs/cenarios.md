@@ -1,6 +1,6 @@
 [← Documentação](README.md)
 
-# Os 13 cenários prontos
+# Os 15 cenários prontos
 
 Escolha na lista **Cenário**, no topo da janela. Cada um prepara uma situação e diz, na faixa de dica, o que tentar.
 
@@ -18,6 +18,8 @@ Escolha na lista **Cenário**, no topo da janela. Cada um prepara uma situação
 | [AP falso (rogue AP)](#rogue) | AP falso (evil twin), deauth forjado e defesas (PMF, WPA3, 802.1X) |
 | [Bluetooth e Wi‑Fi](#bt) | Bluetooth e Wi‑Fi: saltos de frequência e AFH |
 | [Pessoa andando (roaming)](#movel) | Pessoa andando: roaming, histerese e viagem no tempo |
+| [IPAM: planta REV-02 (atual)](#ipam-rev02) | Dois pavimentos reais: 7 rádios de 2,4 GHz para 3 canais, todo o 5 GHz no mesmo bloco |
+| [IPAM: planta REV-03 (corrigida)](#ipam-rev03) | O mesmo prédio corrigido: APs espalhados, 2,4 GHz enxuto, um canal de 5 GHz por AP |
 | [Planta vazia](#vazio) | Tela em branco para montar a sua própria rede |
 
 ## Dois pontos
@@ -79,6 +81,16 @@ Um fone Bluetooth tocando música perto do Celular, ao lado de um AP no canal 6 
 <a id="movel"></a>
 
 Uma pessoa com celular atravessa o andar indo e voltando entre o AP 1 (canal 1) e o AP 2 (canal 11), passando atrás de uma parede de tijolo. Acompanhe a taxa caindo, o roaming quando o outro AP fica 6 dB mais forte, e use ⏮ ou a barra de histórico para voltar no tempo e rever um momento. Selecione a pessoa para mudar a velocidade ou desenhar outra rota.
+
+## IPAM: planta REV-02 (atual)
+<a id="ipam-rev02"></a>
+
+Os 7 APs do estudo de caso IPAM como estão hoje, nos dois pavimentos. São 7 rádios de 2,4 GHz para 3 canais, e os 5 GHz ficam todos no bloco 36–48. Ligue a camada Células e troque de pavimento: as células de 2,4 GHz se sobrepõem por toda parte, inclusive através da laje. Compare com o cenário REV-03. O simulador usa canais de 20 MHz. APs: SUP-01 INVESTIMENTO, SUP-02 COBEP/SUPRE, SUP-03 PRESIDENTE, SUP-04 CORREDOR_COADI, INF-01 ATEND, INF-02 VISITANTES-1 e INF-03 VISITANTES-2; cada AP aparece como dois rádios, (2,4) e (5).
+
+## IPAM: planta REV-03 (corrigida)
+<a id="ipam-rev03"></a>
+
+A mesma rede com as correções da simulação: SUP-01 e SUP-03 espalhados pela secretaria de cima, INF-02 e INF-03 pelas secretarias de baixo, 2,4 GHz desligado em SUP-02 e SUP-03, potência de 2,4 GHz em 9 dBm e cada rádio de 5 GHz num canal próprio. Os dois APs de visitantes já aparecem trocados por modelos de duas bandas. Compare as camadas Células e SINR com a REV-02.
 
 ## Planta vazia
 <a id="vazio"></a>

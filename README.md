@@ -46,6 +46,8 @@ Escolha na lista **Cenário**, no topo da janela. Cada um prepara uma situação
 | **AP falso (rogue AP)** | AP falso (evil twin), deauth forjado e defesas (PMF, WPA3, 802.1X) |
 | **Bluetooth e Wi‑Fi** | Bluetooth e Wi‑Fi: saltos de frequência e AFH |
 | **Pessoa andando (roaming)** | Pessoa andando: roaming, histerese e viagem no tempo |
+| **IPAM: planta REV-02 (atual)** | Prédio real em dois pavimentos: 7 rádios de 2,4 GHz para 3 canais |
+| **IPAM: planta REV-03 (corrigida)** | O mesmo prédio com APs espalhados, 2,4 GHz enxuto e um canal de 5 GHz por AP |
 | **Planta vazia** | Tela em branco para montar a sua própria rede |
 
 O texto completo de cada um está em [docs/cenarios.md](docs/cenarios.md).

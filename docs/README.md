@@ -16,7 +16,7 @@ Organizada pelo que você quer fazer. Se é a primeira vez, comece pelo tutorial
 
 ## Consultar
 - [Atalhos de teclado](atalhos.md)
-- [Os 13 cenários prontos](cenarios.md)
+- [Os 15 cenários prontos](cenarios.md)
 - [Estrutura do código](estrutura-do-codigo.md): mapa dos módulos.
 
 ## Entender
